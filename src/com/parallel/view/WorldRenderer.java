@@ -11,14 +11,14 @@ public class WorldRenderer {
         int halfWidth = width / 2;
 
         // gündüz tarafı
-        g.setColor(new Color(186, 230, 253)); // Açık gökyüzü mavisi
+        g.setColor(new Color(186, 230, 253)); // açık mavi(gökyzü)
         g.fillRect(0, 0, halfWidth, height);
 
         g.setColor(new Color(250, 204, 21));  //  güneş
         g.fillOval(60, 50, 70, 70);
 
         // gece tarafı
-        g.setColor(new Color(15, 23, 42));    // Koyu gece laciverti
+        g.setColor(new Color(15, 23, 42));    // koyu laci(gece)
         g.fillRect(halfWidth, 0, width - halfWidth, height);
 
         g.setColor(new Color(241, 245, 249)); // ay
