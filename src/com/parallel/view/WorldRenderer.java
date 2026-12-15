@@ -36,66 +36,51 @@ public class WorldRenderer {
         }
 
         int halfWidth = width / 2;
-        int camOffsetY = (engine != null) ? (int) Math.round(engine.getCameraY()) : 0;
 
-        // gündüz tarafı
+        int dayCamY = (engine != null) ? (int) Math.round(engine.getDayCameraY()) : 0;
+        int nightCamY = (engine != null) ? (int) Math.round(engine.getNightCameraY()) : 0;
+
+        //gündüz
         g.setColor(new Color(186, 230, 253));
         g.fillRect(0, 0, halfWidth, height);
 
         g.setColor(new Color(250, 204, 21));
         g.fillOval(60, 50, 70, 70);
 
-        // gece tarafı
+        //gece
         g.setColor(new Color(15, 23, 42));
         g.fillRect(halfWidth, 0, width - halfWidth, height);
 
         g.setColor(new Color(241, 245, 249));
         g.fillOval(width - 130, 50, 65, 65);
 
-        // orta çizgi sınır
         g.setColor(Color.WHITE);
         g.drawLine(halfWidth, 0, halfWidth, height);
 
-        g.translate(0, -camOffsetY);
+        g.setColor(new Color(217, 119, 6));
+        g.fillRect(0, 600 - dayCamY, halfWidth, Math.max(0, height - (600 - dayCamY)));
 
+        g.setColor(new Color(30, 27, 75));
+        g.fillRect(halfWidth, 600 - nightCamY, width - halfWidth, Math.max(0, height - (600 - nightCamY)));
+
+        Shape oldClip = g.getClip();
         double animTime = System.nanoTime() / 1_000_000_000.0;
-        for (Platform platform : platforms) {
-            platform.updateVisuals(0.016, animTime);
-            platform.draw(g);
-        }
 
-        if (orbs != null) {
-            for (EnergyOrb orb : orbs) {
-                orb.draw(g);
-            }
-        }
+        //  day  kamerasına göre kayar
+        g.setClip(0, 0, halfWidth, height);
+        g.translate(0, -dayCamY);
+        drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.DAY, engine, animTime);
+        g.translate(0, dayCamY);
 
-        dayPlayer.draw(g);
-        nightPlayer.draw(g);
+        // night kamerasına göre kayar
+        g.setClip(halfWidth, 0, width - halfWidth, height);
+        g.translate(0, -nightCamY);
+        drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.NIGHT, engine, animTime);
+        g.translate(0, nightCamY);
 
-        if (engine != null && engine.isWpPopupActive()) {
-            float alpha = (float) engine.getWpPopupAlpha();
-            int px = (int) engine.getWpPopupX();
-            int py = (int) (engine.getWpPopupY() - (1.0f - alpha) * 26);
+        g.setClip(oldClip);
 
-            Composite oldComp = g.getComposite();
-            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
-
-            g.setColor(new Color(74, 222, 128, 120));
-            g.fillOval(px - 10, py - 10, 38, 38);
-
-            g.setFont(new Font("SansSerif", Font.BOLD, 14));
-            g.setColor(engine.getLastWpGain() > 0 ? new Color(22, 163, 74) : new Color(192, 132, 252));
-            String text = (engine.getLastWpGain() > 0) ? ("+" + engine.getLastWpGain() + " WP") : "+1 SKILL";
-            g.drawString(text, px - 14, py - 12);
-
-            g.setComposite(oldComp);
-        }
-
-        // kamerayı eski haline getir
-        g.translate(0, camOffsetY);
-
-        
+        //  ALARM 
         if (state != null && state.swapAlarmActive) {
             drawSwapAlarmOverlay(g, width, state);
         }
@@ -103,38 +88,84 @@ public class WorldRenderer {
         g.translate(-shakeX, -shakeY);
     }
 
-    // FINAL SHOWDOWN 
+    private void drawWorldEntities(Graphics2D g,
+            List<Platform> platforms, List<EnergyOrb> orbs,
+            Player dayPlayer, Player nightPlayer,
+            WorldSide side, GameEngine engine, double animTime) {
+
+        if (platforms != null) {
+            for (Platform platform : platforms) {
+                if (platform.side == side) {
+                    platform.updateVisuals(0.016, animTime);
+                    platform.draw(g);
+                }
+            }
+        }
+
+        if (orbs != null) {
+            for (EnergyOrb orb : orbs) {
+                if (!orb.collected && orb.side == side) {
+                    orb.draw(g);
+                }
+            }
+        }
+
+        if (side == WorldSide.DAY && dayPlayer != null) {
+            dayPlayer.draw(g);
+        } else if (side == WorldSide.NIGHT && nightPlayer != null) {
+            nightPlayer.draw(g);
+        }
+
+        if (engine != null && engine.isWpPopupActive()) {
+            double popupX = engine.getWpPopupX();
+            boolean isDayPopup = popupX < 500.0;
+            if ((side == WorldSide.DAY && isDayPopup) || (side == WorldSide.NIGHT && !isDayPopup)) {
+                float alpha = (float) engine.getWpPopupAlpha();
+                int px = (int) popupX;
+                int py = (int) (engine.getWpPopupY() - (1.0f - alpha) * 26);
+
+                Composite oldComp = g.getComposite();
+                g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+
+                g.setColor(new Color(74, 222, 128, 120));
+                g.fillOval(px - 10, py - 10, 38, 38);
+
+                g.setFont(new Font("SansSerif", Font.BOLD, 14));
+                g.setColor(engine.getLastWpGain() > 0 ? new Color(22, 163, 74) : new Color(192, 132, 252));
+                String text = (engine.getLastWpGain() > 0) ? ("+" + engine.getLastWpGain() + " WP") : "+1 SKILL";
+                g.drawString(text, px - 14, py - 12);
+
+                g.setComposite(oldComp);
+            }
+        }
+    }
+
+    // FINAL SHOWDOWN ARENASI
     private void renderShowdownArena(Graphics2D g, int width, int height,
             Player dayPlayer, Player nightPlayer,
             List<Platform> platforms, GameState state) {
 
-        // platformlarını temizle ve arenayı kur
         state.prepareShowdownArena(platforms);
-
-        // 10 saniyede bir en alttaki platform katını düşür
         state.updateShowdownCollapse(0.016, platforms);
 
-        
         g.setColor(new Color(28, 28, 36));
         g.fillRect(0, 0, width, height);
 
-        
+        //tutulma
         int cx = width / 2;
         int cy = 195;
-        g.setColor(new Color(250, 204, 21)); // Sarı Güneş
+        g.setColor(new Color(250, 204, 21));
         g.fillOval(cx - 65, cy - 65, 130, 130);
-        g.setColor(Color.BLACK);              // Siyah Ay
+        g.setColor(Color.BLACK);
         g.fillOval(cx - 42, cy - 55, 118, 118);
 
-      
-        
+        // arena platformları 
         double animTime = System.nanoTime() / 1_000_000_000.0;
         for (Platform plat : platforms) {
             plat.updateVisuals(0.016, animTime);
             plat.draw(g);
         }
 
-       
         dayPlayer.draw(g);
         nightPlayer.draw(g);
 
@@ -146,7 +177,7 @@ public class WorldRenderer {
             hit.draw(g);
         }
 
-        
+        // 6. Üst Arena Başlığı, Çökme Sayacı ve 100 HP Barları
         drawShowdownHud(g, width, dayPlayer, nightPlayer, state);
     }
 
@@ -159,7 +190,6 @@ public class WorldRenderer {
         int hw = g.getFontMetrics().stringWidth(header);
         g.drawString(header, (width - hw) / 2, topY + 16);
 
-        //  platform çökmesine kalan geri sayım bilgisi
         if (state.collapsedTiers <= 3) {
             int nextCollapseIn = Math.max(1, 10 - (int) (state.showdownElapsed % 10.0));
             g.setFont(new Font("SansSerif", Font.BOLD, 12));
