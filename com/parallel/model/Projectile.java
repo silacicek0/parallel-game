@@ -1,0 +1,99 @@
+
+
+package com.parallel.model;
+
+import java.awt.*;
+
+public class Projectile {
+
+    public double x, y;
+    public double vx, vy;
+    public int radius = 7;
+    public WorldSide owner;
+    public boolean active = true;
+
+    public Projectile(double x, double y, double vx, double vy, WorldSide owner) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.vy = vy;
+        this.owner = owner;
+    }
+
+    public Rectangle getBounds() {
+        return new Rectangle((int) (x - radius), (int) (y - radius), radius * 2, radius * 2);
+    }
+
+    public void draw(Graphics2D g) {
+        if (!active) {
+            return;
+        }
+
+        int cx = (int) x;
+        int cy = (int) y;
+
+        if (owner == WorldSide.DAY) {
+            //gün
+            g.setColor(new Color(254, 240, 138, 120));
+            g.fillOval(cx - radius - 5, cy - radius - 5, (radius + 5) * 2, (radius + 5) * 2);
+            g.setColor(new Color(245, 158, 11));
+            g.fillOval(cx - radius, cy - radius, radius * 2, radius * 2);
+            g.setColor(Color.WHITE);
+            g.fillOval(cx - 3, cy - 3, 6, 6);
+        } else {
+            //gece
+            g.setColor(new Color(192, 132, 252, 120));
+            g.fillOval(cx - radius - 5, cy - radius - 5, (radius + 5) * 2, (radius + 5) * 2);
+            g.setColor(new Color(129, 140, 248));
+            g.fillOval(cx - radius, cy - radius, radius * 2, radius * 2);
+            g.setColor(new Color(224, 242, 254));
+            g.fillOval(cx - 3, cy - 3, 6, 6);
+        }
+    }
+
+    // Mermi isabet ettiğinde çıkan vuruş/patlama efekti
+    public static class HitEffect {
+
+        public double x, y;
+        public WorldSide source;
+        public double timer = 0.35;
+        public final double duration = 0.35;
+
+        public HitEffect(double x, double y, WorldSide source) {
+            this.x = x;
+            this.y = y;
+            this.source = source;
+        }
+
+        public void update(double dt) {
+            timer = Math.max(0.0, timer - dt);
+        }
+
+        public boolean isFinished() {
+            return timer <= 0.0;
+        }
+
+        public void draw(Graphics2D g) {
+            if (isFinished()) {
+                return;
+            }
+
+            float alpha = (float) (timer / duration);
+            int expand = (int) ((1.0 - alpha) * 34);
+            int r = 10 + expand;
+
+            Composite old = g.getComposite();
+            g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+
+            g.setColor(source == WorldSide.DAY ? new Color(250, 204, 21) : new Color(168, 85, 247));
+            g.setStroke(new BasicStroke(3f));
+            g.drawOval((int) x - r, (int) y - r, r * 2, r * 2);
+
+            g.setColor(Color.WHITE);
+            g.fillOval((int) x - 6, (int) y - 6, 12, 12);
+
+            g.setStroke(new BasicStroke(1f));
+            g.setComposite(old);
+        }
+    }
+}
