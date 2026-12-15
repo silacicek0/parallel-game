@@ -94,8 +94,7 @@ public class GameEngine {
             long now = System.nanoTime(); // o anki tetiklenme anını nanosaniye olarak alir
             double dt = (now - lastTimeNanos) / 1000000000.0;
             // simdiki zamandan bi onceki zamani cikariyor ve saniyeye ceviriyor
-            
-            
+
             lastTimeNanos = now; // son zamanı simdiki zamana guncelledi
 
             // pencere beklemesi gibi durumlarda fizigin bozulmasini engeller
