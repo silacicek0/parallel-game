@@ -74,7 +74,7 @@ public class GamePanel extends JPanel {
         super.paintComponent(g);
         if(g instanceof Graphics2D){
             Graphics2D g2 = (Graphics2D) g;
-            renderer.render(g2, getWidth(), getHeight(), dayPlayer, nightPlayer, platforms, orbs, engine);
+            renderer.render(g2, getWidth(), getHeight(), dayPlayer, nightPlayer, platforms, orbs, engine, gameState);
             hudRenderer.render(g2, getWidth(), gameState, dayPlayer, nightPlayer, muted);
         }
     }

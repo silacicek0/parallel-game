@@ -1,11 +1,31 @@
 package com.parallel.model;
 
+import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 
 public class GameState {
 
     public GamePhase phase = GamePhase.CLIMB;
-    public double remainingTime = 75.0; // 75 saniyelik tırmanma süresi
+    public double remainingTime = 75.0;
+
+    // alarm
+    public boolean swapAlarmActive = false;
+    public double swapCountdown = 0.0;
+    public final double SWAP_DURATION = 5.0;
+    public double nextSwapTimer = 18.0;
+    public boolean daySwapReady = false;
+    public boolean nightSwapReady = false;
+
+    // Ekran sallantı süresi
+    public double shakeTimer = 0.0;
+
+    // Showdown 
+    public final List<Projectile> projectiles = new ArrayList<>();
+    public final List<Projectile.HitEffect> hitEffects = new ArrayList<>();
+    public boolean showdownInitialized = false;
+    public double showdownElapsed = 0.0;
+    public int collapsedTiers = 0;
 
     public final Player dayPlayer;
     public final Player nightPlayer;
@@ -22,6 +42,147 @@ public class GameState {
     public void reset() {
         phase = GamePhase.CLIMB;
         remainingTime = 75.0;
+        swapAlarmActive = false;
+        swapCountdown = 0.0;
+        nextSwapTimer = 18.0;
+        daySwapReady = false;
+        nightSwapReady = false;
+        shakeTimer = 0.0;
+        projectiles.clear();
+        hitEffects.clear();
+        showdownInitialized = false;
+        showdownElapsed = 0.0;
+        collapsedTiers = 0;
+    }
+
+    // önceki paneli tamamen temizleyip temiz düello arenasını kurar
+    public void prepareShowdownArena(List<Platform> activePlatforms) {
+        if (showdownInitialized) {
+            return;
+        }
+
+        activePlatforms.clear();
+        if (orbs != null) {
+            orbs.clear();
+        }
+        projectiles.clear();
+        hitEffects.clear();
+
+        // Kat 0: Zemin (y = 530) -> İlk 10. saniyede çöker
+        addTierPlatform(activePlatforms, 0, 530, 500, 70, WorldSide.DAY, 0);
+        addTierPlatform(activePlatforms, 500, 530, 500, 70, WorldSide.NIGHT, 0);
+
+        // Kat 1: Alt platformlar (y = 420) -> 20. saniyede çöker
+        addTierPlatform(activePlatforms, 90, 420, 190, 18, WorldSide.DAY, 1);
+        addTierPlatform(activePlatforms, 720, 420, 190, 18, WorldSide.NIGHT, 1);
+
+        // Kat 2: Orta köprü (y = 325) -> 30. saniyede çöker
+        addTierPlatform(activePlatforms, 380, 325, 120, 18, WorldSide.DAY, 2);
+        addTierPlatform(activePlatforms, 500, 325, 120, 18, WorldSide.NIGHT, 2);
+
+        // Kat 3: Üst kanatlar (y = 225) -> 40. saniyede çöker
+        addTierPlatform(activePlatforms, 140, 225, 170, 18, WorldSide.DAY, 3);
+        addTierPlatform(activePlatforms, 690, 225, 170, 18, WorldSide.NIGHT, 3);
+
+        
+        dayPlayer.x = 160;
+        dayPlayer.y = 530 - dayPlayer.height;
+        dayPlayer.dx = 0;
+        dayPlayer.dy = 0;
+        dayPlayer.isGrounded = true;
+
+        nightPlayer.x = 800;
+        nightPlayer.y = 530 - nightPlayer.height;
+        nightPlayer.dx = 0;
+        nightPlayer.dy = 0;
+        nightPlayer.isGrounded = true;
+
+        showdownElapsed = 0.0;
+        collapsedTiers = 0;
+        showdownInitialized = true;
+    }
+
+    private void addTierPlatform(List<Platform> list, double x, double y, double w, double h, WorldSide side, int tier) {
+        Platform p = new Platform(x, y, w, h, side);
+        p.arenaTier = tier;
+        list.add(p);
+    }
+
+    // showdown sırasında her 10 saniyede bir en alttaki katı düşürür
+    public void updateShowdownCollapse(double dt, List<Platform> activePlatforms) {
+        if (phase != GamePhase.SHOWDOWN) {
+            return;
+        }
+
+        showdownElapsed += dt;
+        int targetTierToCollapse = (int) (showdownElapsed / 10.0);
+
+        if (targetTierToCollapse > collapsedTiers && collapsedTiers <= 3) {
+            for (Platform p : activePlatforms) {
+                if (p.arenaTier == collapsedTiers && !p.falling) {
+                    p.falling = true;
+                    p.fallSpeed = 40.0;
+                }
+            }
+            shakeTimer = 0.65; // platform düşerken ekran sallantısı
+            collapsedTiers++;
+        }
+
+        // ekran dışına düşen platformları listeden tamamen sil
+        activePlatforms.removeIf(p -> p.broken);
+    }
+
+    public void spawnHitEffect(double x, double y, WorldSide source) {
+        hitEffects.add(new Projectile.HitEffect(x, y, source));
+    }
+
+    public void updateEffects(double dt) {
+        if (shakeTimer > 0.0) {
+            shakeTimer = Math.max(0.0, shakeTimer - dt);
+        }
+
+        Iterator<Projectile.HitEffect> it = hitEffects.iterator();
+        while (it.hasNext()) {
+            Projectile.HitEffect effect = it.next();
+            effect.update(dt);
+            if (effect.isFinished()) {
+                it.remove();
+            }
+        }
+    }
+
+    public void updateSwapAlarm(double dt, boolean dayPressedE, boolean nightPressedEnter) {
+        if (phase != GamePhase.CLIMB) {
+            swapAlarmActive = false;
+            return;
+        }
+
+        if (!swapAlarmActive) {
+            nextSwapTimer -= dt;
+            if (nextSwapTimer <= 0.0) {
+                swapAlarmActive = true;
+                swapCountdown = SWAP_DURATION;
+                daySwapReady = false;
+                nightSwapReady = false;
+                shakeTimer = 0.65; // alarm öttüğünde ekran sallantısı
+            }
+        } else {
+            if (dayPressedE) {
+                daySwapReady = true;
+            }
+            if (nightPressedEnter) {
+                nightSwapReady = true;
+            }
+
+            swapCountdown -= dt;
+            if (swapCountdown <= 0.0 || (daySwapReady && nightSwapReady)) {
+                swapAlarmActive = false;
+                swapCountdown = 0.0;
+                nextSwapTimer = 20.0;
+                daySwapReady = false;
+                nightSwapReady = false;
+            }
+        }
     }
 
     public void update(double dt) {
@@ -41,13 +202,11 @@ public class GameState {
     }
 
     private void updatePlayer(Player p) {
-        // yükseklik (40 piksel = 1 metre) kabul etcez
         double meters = (startY - p.y) / 40.0;
         if (meters > p.heightMeters) {
             p.heightMeters = meters;
         }
 
-        // küre toplama
         for (EnergyOrb orb : orbs) {
             if (!orb.collected && orb.side == p.side && p.getBounds().intersects(orb.getBounds())) {
                 orb.collected = true;

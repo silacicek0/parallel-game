@@ -1,57 +1,78 @@
- 
 package com.parallel.view;
- 
+
 import com.parallel.engine.*;
 import com.parallel.model.*;
 import java.awt.*;
 import java.util.List;
+import java.util.Random;
 
 public class WorldRenderer {
-     public void render(Graphics2D g, int width, int height,
+
+    private final Random shakeRandom = new Random();
+
+    public void render(Graphics2D g, int width, int height,
             Player dayPlayer, Player nightPlayer,
             List<Platform> platforms, List<EnergyOrb> orbs,
-            GameEngine engine){
-         
+            GameEngine engine, GameState state) {
+
+        int shakeX = 0;
+        int shakeY = 0;
+        if (state != null) {
+            state.updateEffects(0.016);
+            if (state.shakeTimer > 0.0) {
+                shakeX = shakeRandom.nextInt(9) - 4;
+                shakeY = shakeRandom.nextInt(9) - 4;
+            }
+        }
+
+        g.translate(shakeX, shakeY);
+
+        boolean isShowdown = (state != null && state.phase == GamePhase.SHOWDOWN);
+
+        if (isShowdown) {
+            renderShowdownArena(g, width, height, dayPlayer, nightPlayer, platforms, state);
+            g.translate(-shakeX, -shakeY);
+            return;
+        }
+
         int halfWidth = width / 2;
-        
         int camOffsetY = (engine != null) ? (int) Math.round(engine.getCameraY()) : 0;
 
         // gündüz tarafı
-        g.setColor(new Color(186, 230, 253)); // açık mavi(gökyzü)
+        g.setColor(new Color(186, 230, 253));
         g.fillRect(0, 0, halfWidth, height);
 
-        g.setColor(new Color(250, 204, 21));  //  güneş
+        g.setColor(new Color(250, 204, 21));
         g.fillOval(60, 50, 70, 70);
 
         // gece tarafı
-        g.setColor(new Color(15, 23, 42));    // koyu laci(gece)
+        g.setColor(new Color(15, 23, 42));
         g.fillRect(halfWidth, 0, width - halfWidth, height);
 
-        g.setColor(new Color(241, 245, 249)); // ay
+        g.setColor(new Color(241, 245, 249));
         g.fillOval(width - 130, 50, 65, 65);
 
         // orta çizgi sınır
         g.setColor(Color.WHITE);
         g.drawLine(halfWidth, 0, halfWidth, height);
-        
+
         g.translate(0, -camOffsetY);
 
-        // platformlar
+        double animTime = System.nanoTime() / 1_000_000_000.0;
         for (Platform platform : platforms) {
+            platform.updateVisuals(0.016, animTime);
             platform.draw(g);
         }
-        
-        // kureler
+
         if (orbs != null) {
             for (EnergyOrb orb : orbs) {
                 orb.draw(g);
             }
         }
 
-        // oyuncuları ciz
         dayPlayer.draw(g);
         nightPlayer.draw(g);
-        
+
         if (engine != null && engine.isWpPopupActive()) {
             float alpha = (float) engine.getWpPopupAlpha();
             int px = (int) engine.getWpPopupX();
@@ -73,5 +94,153 @@ public class WorldRenderer {
 
         // kamerayı eski haline getir
         g.translate(0, camOffsetY);
+
+        
+        if (state != null && state.swapAlarmActive) {
+            drawSwapAlarmOverlay(g, width, state);
+        }
+
+        g.translate(-shakeX, -shakeY);
+    }
+
+    // FINAL SHOWDOWN 
+    private void renderShowdownArena(Graphics2D g, int width, int height,
+            Player dayPlayer, Player nightPlayer,
+            List<Platform> platforms, GameState state) {
+
+        // platformlarını temizle ve arenayı kur
+        state.prepareShowdownArena(platforms);
+
+        // 10 saniyede bir en alttaki platform katını düşür
+        state.updateShowdownCollapse(0.016, platforms);
+
+        
+        g.setColor(new Color(28, 28, 36));
+        g.fillRect(0, 0, width, height);
+
+        
+        int cx = width / 2;
+        int cy = 195;
+        g.setColor(new Color(250, 204, 21)); // Sarı Güneş
+        g.fillOval(cx - 65, cy - 65, 130, 130);
+        g.setColor(Color.BLACK);              // Siyah Ay
+        g.fillOval(cx - 42, cy - 55, 118, 118);
+
+      
+        
+        double animTime = System.nanoTime() / 1_000_000_000.0;
+        for (Platform plat : platforms) {
+            plat.updateVisuals(0.016, animTime);
+            plat.draw(g);
+        }
+
+       
+        dayPlayer.draw(g);
+        nightPlayer.draw(g);
+
+        // mermiler ve vuruş efektleri
+        for (Projectile proj : state.projectiles) {
+            proj.draw(g);
+        }
+        for (Projectile.HitEffect hit : state.hitEffects) {
+            hit.draw(g);
+        }
+
+        
+        drawShowdownHud(g, width, dayPlayer, nightPlayer, state);
+    }
+
+    private void drawShowdownHud(Graphics2D g, int width, Player dayPlayer, Player nightPlayer, GameState state) {
+        int topY = 66;
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 17));
+        g.setColor(new Color(250, 204, 21));
+        String header = "FINAL SHOWDOWN";
+        int hw = g.getFontMetrics().stringWidth(header);
+        g.drawString(header, (width - hw) / 2, topY + 16);
+
+        //  platform çökmesine kalan geri sayım bilgisi
+        if (state.collapsedTiers <= 3) {
+            int nextCollapseIn = Math.max(1, 10 - (int) (state.showdownElapsed % 10.0));
+            g.setFont(new Font("SansSerif", Font.BOLD, 12));
+            g.setColor(new Color(248, 113, 113));
+            String sub = "ARENA COLLAPSE IN: " + nextCollapseIn + "s";
+            int sw = g.getFontMetrics().stringWidth(sub);
+            g.drawString(sub, (width - sw) / 2, topY + 34);
+        }
+
+        drawPlayerHpBar(g, 28, topY, 280, 22, "DAY", dayPlayer.hp, dayPlayer.maxHp,
+                new Color(245, 158, 11), false);
+
+        drawPlayerHpBar(g, width - 308, topY, 280, 22, "NIGHT", nightPlayer.hp, nightPlayer.maxHp,
+                new Color(99, 102, 241), true);
+    }
+
+    private void drawPlayerHpBar(Graphics2D g, int x, int y, int w, int h,
+            String label, int hp, int maxHp, Color barColor, boolean alignRight) {
+
+        int safeHp = Math.max(0, Math.min(maxHp, hp));
+        double ratio = (double) safeHp / maxHp;
+        int fillW = (int) (w * ratio);
+
+        g.setColor(new Color(17, 24, 39, 220));
+        g.fillRoundRect(x, y, w, h, 8, 8);
+
+        g.setColor(safeHp > 30 ? barColor : new Color(220, 38, 38));
+        if (alignRight) {
+            g.fillRoundRect(x + (w - fillW), y, fillW, h, 8, 8);
+        } else {
+            g.fillRoundRect(x, y, fillW, h, 8, 8);
+        }
+
+        g.setColor(Color.WHITE);
+        g.drawRoundRect(x, y, w, h, 8, 8);
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 12));
+        String hpText = label + " HP: " + safeHp + " / " + maxHp;
+        int tw = g.getFontMetrics().stringWidth(hpText);
+        g.drawString(hpText, x + (w - tw) / 2, y + 15);
+    }
+
+    private void drawSwapAlarmOverlay(Graphics2D g, int width, GameState state) {
+        int boxW = 460;
+        int boxH = 92;
+        int boxX = (width - boxW) / 2;
+        int boxY = 66;
+
+        g.setColor(new Color(127, 29, 29, 225));
+        g.fillRoundRect(boxX, boxY, boxW, boxH, 14, 14);
+        g.setColor(new Color(248, 113, 113));
+        g.setStroke(new BasicStroke(2.5f));
+        g.drawRoundRect(boxX, boxY, boxW, boxH, 14, 14);
+        g.setStroke(new BasicStroke(1f));
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 16));
+        g.setColor(Color.WHITE);
+        String title = "ALARM! WORLDS ARE SWAPPING";
+        int titleW = g.getFontMetrics().stringWidth(title);
+        g.drawString(title, boxX + (boxW - titleW) / 2, boxY + 25);
+
+        int barX = boxX + 24;
+        int barY = boxY + 35;
+        int barW = boxW - 48;
+        int barH = 12;
+        double ratio = Math.max(0.0, Math.min(1.0, state.swapCountdown / state.SWAP_DURATION));
+
+        g.setColor(new Color(69, 10, 10));
+        g.fillRoundRect(barX, barY, barW, barH, 6, 6);
+        g.setColor(new Color(250, 204, 21));
+        g.fillRoundRect(barX, barY, (int) (barW * ratio), barH, 6, 6);
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 12));
+
+        g.setColor(state.daySwapReady ? new Color(34, 197, 94) : new Color(251, 191, 36));
+        String dayStatus = state.daySwapReady ? "DAY [E]: READY ✓" : "DAY [E]: WAITING...";
+        g.drawString(dayStatus, barX, boxY + 72);
+
+        g.setColor(state.nightSwapReady ? new Color(34, 197, 94) : new Color(125, 211, 252));
+        String nightStatus = state.nightSwapReady ? "NIGHT [ENTER]: READY ✓" : "NIGHT [ENTER]: WAITING...";
+        int nightW = g.getFontMetrics().stringWidth(nightStatus);
+        g.drawString(nightStatus, barX + barW - nightW, boxY + 72);
     }
 }

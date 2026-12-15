@@ -1,4 +1,3 @@
-
 package com.parallel.view;
 
 import com.parallel.model.*;
@@ -43,8 +42,17 @@ public class HudRenderer {
         g2.setColor(new Color(74, 222, 128));
         g2.drawString("CLIMB: " + climbSec + "s", 480, 31);
 
-        g2.setColor(new Color(156, 163, 175));
-        g2.drawString("ALARM: --", 585, 31);
+        // Dinamik Alarm Göstergesi
+        if (state != null && state.swapAlarmActive) {
+            g2.setColor(new Color(248, 113, 113));
+            g2.drawString(String.format("ALARM: %.1fs!", state.swapCountdown), 580, 31);
+        } else if (state != null && state.phase == GamePhase.CLIMB) {
+            g2.setColor(new Color(251, 191, 36));
+            g2.drawString("ALARM: " + (int) Math.ceil(state.nextSwapTimer) + "s", 585, 31);
+        } else {
+            g2.setColor(new Color(156, 163, 175));
+            g2.drawString("ALARM: --", 585, 31);
+        }
 
         g2.setColor(muted ? new Color(185, 28, 28) : new Color(55, 65, 81));
         g2.fillRoundRect(soundButtonBounds.x, soundButtonBounds.y, 
