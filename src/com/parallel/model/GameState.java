@@ -1,3 +1,4 @@
+
 package com.parallel.model;
 
 import java.util.ArrayList;
@@ -8,6 +9,11 @@ public class GameState {
 
     public GamePhase phase = GamePhase.CLIMB;
     public double remainingTime = 75.0;
+    
+    // benim
+    // 7 sn capraz yardim buff sureleri
+    public double sunCrystalTimer = 0.0;
+    public double moonOrbTimer = 0.0;
 
     // alarm
     public boolean swapAlarmActive = false;
@@ -16,6 +22,7 @@ public class GameState {
     public double nextSwapTimer = 18.0;
     public boolean daySwapReady = false;
     public boolean nightSwapReady = false;
+    public String swapMessage = "";
 
     // Ekran sallantı süresi
     public double shakeTimer = 0.0;
@@ -26,6 +33,7 @@ public class GameState {
     public boolean showdownInitialized = false;
     public double showdownElapsed = 0.0;
     public int collapsedTiers = 0;
+    public String winnerSideText = "";
 
     public final Player dayPlayer;
     public final Player nightPlayer;
@@ -42,17 +50,29 @@ public class GameState {
     public void reset() {
         phase = GamePhase.CLIMB;
         remainingTime = 75.0;
+        sunCrystalTimer = 0.0;
+        moonOrbTimer = 0.0;
         swapAlarmActive = false;
         swapCountdown = 0.0;
         nextSwapTimer = 18.0;
         daySwapReady = false;
         nightSwapReady = false;
+        swapMessage = "";
         shakeTimer = 0.0;
         projectiles.clear();
         hitEffects.clear();
         showdownInitialized = false;
         showdownElapsed = 0.0;
         collapsedTiers = 0;
+        winnerSideText = "";
+    }
+    
+    public boolean isSunCrystalActive() {
+        return sunCrystalTimer > 0.0;
+    }
+
+    public boolean isMoonOrbActive() {
+        return moonOrbTimer > 0.0;
     }
 
     // önceki paneli tamamen temizleyip temiz düello arenasını kurar
@@ -84,6 +104,8 @@ public class GameState {
         addTierPlatform(activePlatforms, 140, 225, 170, 18, WorldSide.DAY, 3);
         addTierPlatform(activePlatforms, 690, 225, 170, 18, WorldSide.NIGHT, 3);
 
+        dayPlayer.hp = dayPlayer.maxHp;
+        nightPlayer.hp = nightPlayer.maxHp;
         
         dayPlayer.x = 160;
         dayPlayer.y = 530 - dayPlayer.height;
@@ -140,6 +162,12 @@ public class GameState {
         if (shakeTimer > 0.0) {
             shakeTimer = Math.max(0.0, shakeTimer - dt);
         }
+        if (sunCrystalTimer > 0.0) {
+            sunCrystalTimer = Math.max(0.0, sunCrystalTimer - dt);
+        }
+        if (moonOrbTimer > 0.0) {
+            moonOrbTimer = Math.max(0.0, moonOrbTimer - dt);
+        }
 
         Iterator<Projectile.HitEffect> it = hitEffects.iterator();
         while (it.hasNext()) {
@@ -164,6 +192,7 @@ public class GameState {
                 swapCountdown = SWAP_DURATION;
                 daySwapReady = false;
                 nightSwapReady = false;
+                swapMessage = "ALARM! E + ENTER";
                 shakeTimer = 0.65; // alarm öttüğünde ekran sallantısı
             }
         } else {
@@ -173,12 +202,35 @@ public class GameState {
             if (nightPressedEnter) {
                 nightSwapReady = true;
             }
+            if (daySwapReady && nightSwapReady) {
+                // Basarili swap: +15m ve +15 WP (3 yesil kure karsiligi)
+                dayPlayer.heightMeters += 15.0;
+                nightPlayer.heightMeters += 15.0;
+                dayPlayer.y -= 120.0;
+                nightPlayer.y -= 120.0;
+                dayPlayer.wpOrbs += 3;
+                nightPlayer.wpOrbs += 3;
+                swapMessage = "SWAP OK! +15m +15 WP";
 
-            swapCountdown -= dt;
-            if (swapCountdown <= 0.0 || (daySwapReady && nightSwapReady)) {
                 swapAlarmActive = false;
                 swapCountdown = 0.0;
-                nextSwapTimer = 20.0;
+                nextSwapTimer = 18.0;
+                daySwapReady = false;
+                nightSwapReady = false;
+                return;
+            }
+
+            swapCountdown -= dt;
+            if (swapCountdown <= 0.0) {
+                dayPlayer.wpOrbs = Math.max(0, dayPlayer.wpOrbs - 2);
+                nightPlayer.wpOrbs = Math.max(0, nightPlayer.wpOrbs - 2);
+                dayPlayer.y += 40.0;
+                nightPlayer.y += 40.0;
+                swapMessage = "SWAP MISSED!";
+                
+                swapAlarmActive = false;
+                swapCountdown = 0.0;
+                nextSwapTimer = 18.0;
                 daySwapReady = false;
                 nightSwapReady = false;
             }

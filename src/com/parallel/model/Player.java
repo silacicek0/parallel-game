@@ -9,22 +9,34 @@ public class Player {
     public double width = 36, height = 48;
     public boolean isGrounded = false;
     public WorldSide side;
+    public int facing = 1; // bakis yonu
 
-    public double heightMeters;
-    public int wpOrbs;
-    public int skillOrbs;
-
+    public double heightMeters;  
+    public int wpOrbs;          //yesil küre sayısı 
+    public int skillOrbs;       //  mor güç küresi sayısı
+    
     // 7 saniyelik aktif buff göstergesi için
     public String activeBuffName = "";
     public double buffRemaining = 0.0;
     public final double BUFF_DURATION = 7.0;
-
+    
     // Showdown 100 HP barları için
     public int hp = 100;
     public final int maxHp = 100;
+    
+    // Sun Dash (DAY) / Shadow Phase (NIGHT) ve atis bekleme
+    public boolean specialActive = false;
+    public double specialTimer = 0.0;
+    public double specialDuration = 0.35;
+    public double specialCooldown = 0.0;
+    public double specialCooldownMax = 2.0;
+    public double shootCooldown = 0.0;
+    public double shootCooldownMax = 0.40;
+    // ozel guclerin aktifligini 
 
     public Player(double x, double y, WorldSide side) {
         this.side = side;
+        this.facing = (side == WorldSide.DAY) ? 1 : -1; // gunduzse saga geceyse sola bakıs 
         reset(x, y);
     }
 
@@ -34,25 +46,75 @@ public class Player {
         this.dx = 0;
         this.dy = 0;
         this.isGrounded = false;
-
+        this.facing = (side == WorldSide.DAY) ? 1 : -1;
+        
         this.heightMeters = 0;
         this.wpOrbs = 0;
         this.skillOrbs = 0;
         this.activeBuffName = "";
         this.buffRemaining = 0.0;
         this.hp = maxHp;
+
+        this.hp = maxHp;
+        this.heightMeters = 0;
+        this.wpOrbs = 0;
+        this.skillOrbs = 0;
+        
+        this.specialActive = false;
+        this.specialTimer = 0.0;
+        this.specialCooldown = 0.0;
+        this.shootCooldown = 0.0;
     }
 
     public int getLevel() {
-        return 1 + (wpOrbs / 3);
+        return 1 + (wpOrbs / 3); // her 3 yeşil kürede 1 seviye
     }
 
     public int getWp() {
-        return 10 + (wpOrbs * 5) + ((getLevel() - 1) * 5);
+        return 10 + (wpOrbs * 5) + ((getLevel() - 1) * 5); // küre + seviye bonusu
     }
 
     public boolean isSpecialUnlocked() {
-        return skillOrbs >= 3;
+        return skillOrbs >= 3; // 3 mor kürede özel güç açılır
+    }
+    
+    public int getShotDamage() {
+        int base = (side == WorldSide.DAY) ? 12 : 10;
+        return base + (getLevel() - 1) * 3;
+    }
+
+    public void activateSpecial() {
+        if (specialCooldown > 0.0) {
+            return;
+        }
+        specialActive = true;
+        specialTimer = specialDuration;
+        specialCooldown = specialCooldownMax;
+
+        if (side == WorldSide.DAY) {
+            // Sun Dash: yatay hizli atilma
+            dx = facing * 560.0;
+            dy = 0.0;
+        } else {
+            // Shadow Phase: platformlardan gecis
+            dy = Math.min(dy, -140.0);
+        }
+    }
+    
+    public void updateWeek3Timers(double dt) {
+        if (specialActive) {
+            specialTimer -= dt;
+            if (specialTimer <= 0.0) {
+                specialTimer = 0.0;
+                specialActive = false;
+            }
+        }
+        if (specialCooldown > 0.0) {
+            specialCooldown = Math.max(0.0, specialCooldown - dt);
+        }
+        if (shootCooldown > 0.0) {
+            shootCooldown = Math.max(0.0, shootCooldown - dt);
+        }
     }
 
     public Rectangle getBounds() {
