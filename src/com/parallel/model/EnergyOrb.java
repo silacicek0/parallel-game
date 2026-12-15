@@ -40,5 +40,4 @@ public class EnergyOrb {
             g.fillOval((int) x + 5, (int) y + 5, 6, 6);
         }
     }
-
 }

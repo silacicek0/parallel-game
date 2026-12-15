@@ -6,21 +6,20 @@ public class InputHandler extends KeyAdapter{
     //oyuncuların tuslara basması / bırakması (girdi kontrolü)
     
     // day oyuncusu
-    public boolean dayLeft;
-    public boolean dayRight;
-    public boolean dayJump;
-    public boolean dayDown;
-    public boolean dayAction1;
-    public boolean dayAction2;
+    public boolean dayLeft; // sola yatay
+    public boolean dayRight; // saga yatay
+    public boolean dayJump; // ziplama
+    public boolean dayDown; // asagi yon / platformdan inme
+    public boolean dayAction1; // cift ziplama
+    public boolean dayE; // world swap esnasinda enter ile birlikte basilan tus
     
     // night oyuncusu
-    public boolean nightLeft;
-    public boolean nightRight;
-    public boolean nightJump;
-    public boolean nightDown;
-    public boolean nightEnter;
-    public boolean nightAction1;
-    public boolean nightAction2;
+    public boolean nightLeft; // sola yatay
+    public boolean nightRight; // saga yatay
+    public boolean nightJump; // ziplama
+    public boolean nightDown; // asagi yon / platformdan inme
+    public boolean nightEnter; // world swap sirasinda e ile birlikte basilan tus
+    public boolean nightAction1; // ek hareket
     
     // tuslara basma
     @Override
@@ -37,7 +36,7 @@ public class InputHandler extends KeyAdapter{
         } else if(e.getKeyCode() == KeyEvent.VK_F){
             dayAction1 = true;
         } else if(e.getKeyCode() == KeyEvent.VK_E){
-            dayAction2 = true;
+            dayE = true;
             
         // night tusları
         } else if(e.getKeyCode() == KeyEvent.VK_LEFT){
@@ -52,9 +51,7 @@ public class InputHandler extends KeyAdapter{
             nightEnter = true;
         } else if(e.getKeyCode() == KeyEvent.VK_SHIFT){
             nightAction1 = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_SPACE){
-            nightAction2 = true;
-        } 
+        }
     }
     
     // tusları bırakma
@@ -72,7 +69,7 @@ public class InputHandler extends KeyAdapter{
         } else if(e.getKeyCode() == KeyEvent.VK_F){
             dayAction1 = false;
         } else if(e.getKeyCode() == KeyEvent.VK_E){
-            dayAction2 = false;
+            dayE = false;
             
         // night tusları
         } else if(e.getKeyCode() == KeyEvent.VK_LEFT){
@@ -87,9 +84,7 @@ public class InputHandler extends KeyAdapter{
             nightEnter = false;
         } else if(e.getKeyCode() == KeyEvent.VK_SHIFT){
             nightAction1 = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_SPACE){
-            nightAction2 = false;
-        } 
+        }
     }
 }
 

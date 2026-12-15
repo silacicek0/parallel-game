@@ -1,3 +1,5 @@
+
+
 package com.parallel.model;
 
 import java.awt.*;
