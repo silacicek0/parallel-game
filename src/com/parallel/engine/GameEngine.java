@@ -1,4 +1,3 @@
-
 package com.parallel.engine;
 
 import javax.swing.*;
@@ -10,9 +9,8 @@ import java.util.List;
 import java.util.Random;
 
 public class GameEngine {
-    
+
     // timer ile dt hesabı, Player ve Platform kullaniyoruz.
-    
     // nesne olusturma
     private Player dayPlayer;
     private Player nightPlayer;
@@ -22,34 +20,34 @@ public class GameEngine {
     private List<EnergyOrb> orbs;
     private GameState gameState;
     private Random random = new Random();
-    
+
     // baslangic koordinatlari
     private double dayStartX;
     private double nightStartX;
     private double dayStartY;
     private double nightStartY;
-    
+
     private double remainingTime = 75.0;
     private boolean climbFinished = false;
-    
+
     private double moveSpeed = 260.0;
     private double gravity = 1150.0;
     private double jumpSpeed = -540.0; // yukarı yon negatif
-    
+
     private double dayCameraY = 0.0;
     private double nightCameraY = 0.0;
     private double highestPlatformY = 520.0;
-    
+
     private boolean wpPopupActive = false;
     private int lastWpGain = 0;
     private double wpPopupTimer = 0.0;
     private double wpPopupX = 0.0;
     private double wpPopupY = 0.0;
-    
+
     private Timer timer;
     private long lastTimeNanos;
 
-    public GameEngine(Player dayPlayer, Player nightPlayer, InputHandler input, 
+    public GameEngine(Player dayPlayer, Player nightPlayer, InputHandler input,
             List<Platform> platforms, List<EnergyOrb> orbs, GameState gameState, Runnable onUpdate) {
         this.dayPlayer = dayPlayer;
         this.nightPlayer = nightPlayer;
@@ -58,15 +56,15 @@ public class GameEngine {
         this.orbs = orbs;
         this.gameState = gameState;
         this.onUpdate = onUpdate;
-        
+
         this.dayStartX = dayPlayer.x;
         this.dayStartY = dayPlayer.y;
         this.nightStartX = nightPlayer.x;
         this.nightStartY = nightPlayer.y;
-        
+
         initProceduralWorld();
     }
-    
+
     public void initProceduralWorld() {
         platforms.clear();
         orbs.clear();
@@ -86,10 +84,10 @@ public class GameEngine {
 
         generatePlatformsUpTo(-1200.0);
     }
-    
-    public void start(){
+
+    public void start() {
         lastTimeNanos = System.nanoTime(); // dongu baslamadan onceki referans zamani kaydeder (nanosaniye)
-        
+
         timer = new Timer(16, (e) -> {
             long now = System.nanoTime(); // o anki tetiklenme anını nanosaniye olarak alir
             double dt = (now - lastTimeNanos) / 1000000000.0;
@@ -100,7 +98,7 @@ public class GameEngine {
             // pencere beklemesi gibi durumlarda fizigin bozulmasini engeller
             if (dt > 0.05) {
                 dt = 0.05; // simulasyonun bozulmasını engeller 
-            } 
+            }
 
             update(dt);
             if (onUpdate != null) {
@@ -109,19 +107,24 @@ public class GameEngine {
         });
         timer.start();
     }
-    
-    public void update(double dt){
+
+    public void update(double dt) {
+        double worldTime = System.nanoTime() / 1_000_000_000.0;
+        for (Platform plat : platforms) {
+            plat.updateVisuals(dt, worldTime);
+        }
+
         if (gameState != null) {
             gameState.updateEffects(dt);
         }
-        
+
         if (wpPopupTimer > 0.0) {
             wpPopupTimer = Math.max(0.0, wpPopupTimer - dt);
             if (wpPopupTimer == 0.0) {
                 wpPopupActive = false;
             }
         }
-        
+
         if (!climbFinished) {
             remainingTime = Math.max(0.0, remainingTime - dt);
             if (gameState != null) {
@@ -137,32 +140,30 @@ public class GameEngine {
                 }
                 return;
             }
-            
-        updateClimbPlayer(dayPlayer, dt, input.dayLeft, input.dayRight, input.dayJump, input.dayAction1);
-        updateClimbPlayer(nightPlayer, dt, input.nightLeft, input.nightRight, input.nightJump, input.nightAction1);
-         
-        // oyuncuların tus durumlarini okur, hareketleri guncellenir
-        updatePlayerInput(dayPlayer, input.dayLeft, input.dayRight, input.dayJump);
-        updatePlayerInput(nightPlayer, input.nightLeft, input.nightRight, input.nightJump);
-        
-        // yuksekligi gunceller
-        updateMeters(dayPlayer);
-        updateMeters(nightPlayer);
 
-        // kureleri toplamaya yarar
-        checkOrbCollection(dayPlayer);
-        checkOrbCollection(nightPlayer);
+            updateClimbPlayer(dayPlayer, dt, input.dayLeft, input.dayRight, input.dayJump, input.dayAction1);
+            updateClimbPlayer(nightPlayer, dt, input.nightLeft, input.nightRight, input.nightJump, input.nightAction1);
 
-        // ekranı hareket ettirir oyuncuya göre
-        updateCameraAndGeneration();
-        // ekranın altında kalan blokları vs temizler (memory usage)
-        cleanupOffscreenEntities();
-        }
-        else if (gameState != null && gameState.phase == GamePhase.SHOWDOWN) {
+            // oyuncuların tus durumlarini okur, hareketleri guncellenir
+            // updatePlayerInput(dayPlayer, input.dayLeft, input.dayRight, input.dayJump);
+            // updatePlayerInput(nightPlayer, input.nightLeft, input.nightRight, input.nightJump);
+            // yuksekligi gunceller
+            updateMeters(dayPlayer);
+            updateMeters(nightPlayer);
+
+            // kureleri toplamaya yarar
+            checkOrbCollection(dayPlayer);
+            checkOrbCollection(nightPlayer);
+
+            // ekranı hareket ettirir oyuncuya göre
+            updateCameraAndGeneration();
+            // ekranın altında kalan blokları vs temizler (memory usage)
+            cleanupOffscreenEntities();
+        } else if (gameState != null && gameState.phase == GamePhase.SHOWDOWN) {
             updateShowdown(dt);
         }
     }
-    
+
     private void updateClimbPlayer(Player p, double dt, boolean left, boolean right, boolean jump, boolean specialKey) {
         p.updateWeek3Timers(dt);
 
@@ -190,7 +191,7 @@ public class GameEngine {
         moveHorizontal(p, dt);
         moveVertical(p, dt, true);
     }
-    
+
     private void updateCameraAndGeneration() {
         dayCameraY = updateSingleCamera(dayPlayer.y, dayCameraY);
         nightCameraY = updateSingleCamera(nightPlayer.y, nightCameraY);
@@ -201,7 +202,7 @@ public class GameEngine {
 
     private double updateSingleCamera(double playerY, double currentCameraY) {
         double targetCameraY = Math.min(0.0, playerY - 260.0);
-            return currentCameraY + (targetCameraY - currentCameraY) * 0.25;
+        return currentCameraY + (targetCameraY - currentCameraY) * 0.25;
     }
 
     private void generatePlatformsUpTo(double targetY) {
@@ -215,7 +216,7 @@ public class GameEngine {
             highestPlatformY = nextY;
         }
     }
-    
+
     private void spawnSidePlatform(double y, WorldSide side) {
         double platWidth = 105.0 + random.nextInt(55);
         double platHeight = 16.0;
@@ -231,13 +232,13 @@ public class GameEngine {
         double r = random.nextDouble();
         if (r < 0.20) {
             pType = PlatformType.BREAKABLE;
-        } else if (side == WorldSide.NIGHT && r < 0.38) {
-            pType = PlatformType.PHASE_NIGHT;
-        } else if (side == WorldSide.DAY && r < 0.38) {
-            pType = PlatformType.UPDRAFT_DAY;
+        } else if (r < 0.38) {
+            pType = PlatformType.PHASE;
         }
 
-        platforms.add(new Platform(platX, y, platWidth, platHeight, side, pType));
+        Platform newPlat = new Platform(platX, y, platWidth, platHeight, side, pType);
+        newPlat.updateVisuals(0.0, System.nanoTime() / 1_000_000_000.0);
+        platforms.add(newPlat);
 
         if (random.nextDouble() < 0.65) {
             double orbX = platX + (platWidth / 2.0) - 9.0;
@@ -254,7 +255,7 @@ public class GameEngine {
             orbs.add(new EnergyOrb(orbX, orbY, side, type));
         }
     }
-    
+
     private void checkOrbCollection(Player p) {
         Rectangle pBounds = p.getBounds();
         for (EnergyOrb orb : orbs) {
@@ -277,11 +278,10 @@ public class GameEngine {
                     p.skillOrbs++;
                     triggerWpPopup(orb.x, orb.y, 0);
                 }
-            
             }
         }
     }
-    
+
     private void triggerWpPopup(double x, double y, int gain) {
         wpPopupActive = true;
         lastWpGain = gain;
@@ -297,7 +297,7 @@ public class GameEngine {
             p.heightMeters = meters;
         }
     }
-    
+
     private void cleanupOffscreenEntities() {
         double bottomLimit = Math.max(dayCameraY, nightCameraY) + 600.0 + 180.0;
 
@@ -317,26 +317,26 @@ public class GameEngine {
             }
         }
     }
-    
-    public void stop(){
-        if(timer != null){
+
+    public void stop() {
+        if (timer != null) {
             timer.stop();
         }
     }
-    
-    public void resetGame(){
+
+    public void resetGame() {
         remainingTime = 75.0;
         climbFinished = false;
-        
+
         dayPlayer.reset(dayStartX, dayStartY);
         nightPlayer.reset(nightStartX, nightStartY);
-        
+
         if (gameState != null) {
             gameState.reset();
         }
         initProceduralWorld();
     }
-    
+
     private boolean isPlatformSolidForPlayer(Player p, Platform plat) {
         if (plat.broken) {
             return false;
@@ -345,14 +345,14 @@ public class GameEngine {
         if (p.side == WorldSide.NIGHT && p.specialActive) {
             return false;
         }
-        // PHASE_NIGHT platformlari: Sun Crystal aktifse veya kendi katilik zamanlamasindaysa kati
-        if (plat.type == PlatformType.PHASE_NIGHT) {
-            boolean crystalBoost = (gameState != null && gameState.isSunCrystalActive() && p.side == WorldSide.NIGHT);
+        // PHASE platformlari: Sun Crystal aktifse veya kendi katilik zamanlamasindaysa kati
+        if (plat.type == PlatformType.PHASE) {
+            boolean crystalBoost = (gameState != null && gameState.isSunCrystalActive());
             return crystalBoost || plat.solidState;
         }
         return true;
     }
-    
+
     private void updatePlayerInput(Player p, boolean left, boolean right, boolean jump) {
         p.dx = 0;
         if (left) {
@@ -366,27 +366,43 @@ public class GameEngine {
             p.isGrounded = false;
         }
     }
-    
+
     private void moveHorizontal(Player p, double dt) {
         p.x += p.dx * dt;
 
         if (!climbFinished) {
             if (p.side == WorldSide.DAY) {
-                if (p.x < 0) p.x = 0;
-                if (p.x + p.width > 500) p.x = 500 - p.width;
+                if (p.x < 0) {
+                    p.x = 0;
+                }
+                if (p.x + p.width > 500) {
+                    p.x = 500 - p.width;
+                }
             } else {
-                if (p.x < 500) p.x = 500;
-                if (p.x + p.width > 1000) p.x = 1000 - p.width;
+                if (p.x < 500) {
+                    p.x = 500;
+                }
+                if (p.x + p.width > 1000) {
+                    p.x = 1000 - p.width;
+                }
             }
         } else {
-            if (p.x < 0) p.x = 0;
-            if (p.x + p.width > 1000) p.x = 1000 - p.width;
+            if (p.x < 0) {
+                p.x = 0;
+            }
+            if (p.x + p.width > 1000) {
+                p.x = 1000 - p.width;
+            }
         }
 
         java.awt.Rectangle pBounds = p.getBounds();
         for (Platform plat : platforms) {
-            if (!climbFinished && plat.side != p.side) continue;
-            if (!isPlatformSolidForPlayer(p, plat)) continue;
+            if (!climbFinished && plat.side != p.side) {
+                continue;
+            }
+            if (!isPlatformSolidForPlayer(p, plat)) {
+                continue;
+            }
 
             java.awt.Rectangle platBounds = plat.getBounds();
             if (pBounds.intersects(platBounds)) {
@@ -407,12 +423,12 @@ public class GameEngine {
             }
         }
     }
-    
+
     private void moveVertical(Player p, double dt, boolean allowUpdraft) {
         double effectiveGravity = gravity;
         // Day tarafinda Moon Orb aktifse yukari hava akimi
         if (allowUpdraft && p.side == WorldSide.DAY && gameState != null && gameState.isMoonOrbActive()) {
-            effectiveGravity = -260.0;
+            effectiveGravity = 600.0;
         }
 
         p.dy += effectiveGravity * dt;
@@ -421,15 +437,13 @@ public class GameEngine {
 
         java.awt.Rectangle pBounds = p.getBounds();
         for (Platform plat : platforms) {
-            if (!climbFinished && plat.side != p.side) continue;
-
-            // Day tarafindaki UPDRAFT_DAY platformlari yukari itme etkisi verir
-            if (allowUpdraft && p.side == WorldSide.DAY && plat.type == PlatformType.UPDRAFT_DAY
-                    && pBounds.intersects(plat.getBounds())) {
-                p.dy -= 1600.0 * dt;
+            if (!climbFinished && plat.side != p.side) {
+                continue;
             }
 
-            if (!isPlatformSolidForPlayer(p, plat)) continue;
+            if (!isPlatformSolidForPlayer(p, plat)) {
+                continue;
+            }
 
             java.awt.Rectangle platBounds = plat.getBounds();
             if (pBounds.intersects(platBounds)) {
@@ -446,7 +460,7 @@ public class GameEngine {
                     p.isGrounded = true;
 
                     if (plat.type == PlatformType.BREAKABLE) {
-                        plat.broken = true;
+                        plat.breaking = true;
                     }
                 } else if (p.dy < 0) {
                     p.y = platBounds.y + platBounds.height;
@@ -456,7 +470,7 @@ public class GameEngine {
             }
         }
     }
-    
+
     private void updateShowdown(double dt) {
         gameState.prepareShowdownArena(platforms);
         gameState.updateShowdownCollapse(dt, platforms);
@@ -469,7 +483,7 @@ public class GameEngine {
         updateProjectiles(dt);
         checkShowdownEnd();
     }
-    
+
     private void updateDuelPlayer(Player p, double dt,
             boolean left, boolean right, boolean jump, boolean specialKey, boolean shootKey) {
         p.updateWeek3Timers(dt);
@@ -494,7 +508,7 @@ public class GameEngine {
             p.dy = jumpSpeed;
             p.isGrounded = false;
         }
-        
+
         // Atis: Day -> Solar Shot, Night -> Crescent Shot
         if (shootKey && p.shootCooldown <= 0.0) {
             spawnProjectile(p);
@@ -512,7 +526,7 @@ public class GameEngine {
             p.dy = 0;
         }
     }
-    
+
     private void spawnProjectile(Player shooter) {
         double speed = (shooter.side == WorldSide.DAY) ? 620.0 : 540.0;
         double vx = shooter.facing * speed;
@@ -523,7 +537,7 @@ public class GameEngine {
 
         gameState.projectiles.add(new Projectile(startX, startY, vx, vy, shooter.side));
     }
-    
+
     private void updateProjectiles(double dt) {
         Iterator<Projectile> it = gameState.projectiles.iterator();
         while (it.hasNext()) {
@@ -552,7 +566,7 @@ public class GameEngine {
             }
         }
     }
-    
+
     private void checkShowdownEnd() {
         if (dayPlayer.hp <= 0) {
             gameState.winnerSideText = "NIGHT";
@@ -562,15 +576,44 @@ public class GameEngine {
             stop();
         }
     }
-    
-    public double getCameraY() { return Math.min(dayCameraY, nightCameraY); }
-    public double getDayCameraY() { return dayCameraY; }
-    public double getNightCameraY() { return nightCameraY; }
-    public boolean isWpPopupActive() { return wpPopupActive; }
-    public int getLastWpGain() { return lastWpGain; }
-    public double getWpPopupAlpha() { return Math.min(1.0, wpPopupTimer / 0.7); }
-    public double getWpPopupX() { return wpPopupX; }
-    public double getWpPopupY() { return wpPopupY; }
-    public double getClimbTimeRemaining() { return remainingTime; }
-    public boolean isClimbFinished() { return climbFinished; }
+
+    public double getCameraY() {
+        return Math.min(dayCameraY, nightCameraY);
+    }
+
+    public double getDayCameraY() {
+        return dayCameraY;
+    }
+
+    public double getNightCameraY() {
+        return nightCameraY;
+    }
+
+    public boolean isWpPopupActive() {
+        return wpPopupActive;
+    }
+
+    public int getLastWpGain() {
+        return lastWpGain;
+    }
+
+    public double getWpPopupAlpha() {
+        return Math.min(1.0, wpPopupTimer / 0.7);
+    }
+
+    public double getWpPopupX() {
+        return wpPopupX;
+    }
+
+    public double getWpPopupY() {
+        return wpPopupY;
+    }
+
+    public double getClimbTimeRemaining() {
+        return remainingTime;
+    }
+
+    public boolean isClimbFinished() {
+        return climbFinished;
+    }
 }

@@ -1,3 +1,4 @@
+
 package com.parallel.view;
 
 import com.parallel.engine.*;
@@ -64,18 +65,17 @@ public class WorldRenderer {
         g.fillRect(halfWidth, 600 - nightCamY, width - halfWidth, Math.max(0, height - (600 - nightCamY)));
 
         Shape oldClip = g.getClip();
-        double animTime = System.nanoTime() / 1_000_000_000.0;
 
         //  day  kamerasına göre kayar
         g.setClip(0, 0, halfWidth, height);
         g.translate(0, -dayCamY);
-        drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.DAY, engine, animTime);
+        drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.DAY, engine);
         g.translate(0, dayCamY);
 
         // night kamerasına göre kayar
         g.setClip(halfWidth, 0, width - halfWidth, height);
         g.translate(0, -nightCamY);
-        drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.NIGHT, engine, animTime);
+        drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.NIGHT, engine);
         g.translate(0, nightCamY);
 
         g.setClip(oldClip);
@@ -91,12 +91,11 @@ public class WorldRenderer {
     private void drawWorldEntities(Graphics2D g,
             List<Platform> platforms, List<EnergyOrb> orbs,
             Player dayPlayer, Player nightPlayer,
-            WorldSide side, GameEngine engine, double animTime) {
+            WorldSide side, GameEngine engine) {
 
         if (platforms != null) {
             for (Platform platform : platforms) {
                 if (platform.side == side) {
-                    platform.updateVisuals(0.016, animTime);
                     platform.draw(g);
                 }
             }
@@ -160,9 +159,7 @@ public class WorldRenderer {
         g.fillOval(cx - 42, cy - 55, 118, 118);
 
         // arena platformları 
-        double animTime = System.nanoTime() / 1_000_000_000.0;
         for (Platform plat : platforms) {
-            plat.updateVisuals(0.016, animTime);
             plat.draw(g);
         }
 
@@ -177,7 +174,7 @@ public class WorldRenderer {
             hit.draw(g);
         }
 
-        // 6. Üst Arena Başlığı, Çökme Sayacı ve 100 HP Barları
+        // Üst Arena Başlığı, Çökme Sayacı ve 100 HP Barları
         drawShowdownHud(g, width, dayPlayer, nightPlayer, state);
     }
 
