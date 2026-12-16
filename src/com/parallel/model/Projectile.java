@@ -65,8 +65,9 @@ public class Projectile {
             this.source = source;
         }
 
+        //0ın altına düsmeme 
         public void update(double dt) {
-            timer = Math.max(0.0, timer - dt);
+            timer = Math.max(0.0, timer - dt);  
         }
 
         public boolean isFinished() {
@@ -78,15 +79,17 @@ public class Projectile {
                 return;
             }
 
-            float alpha = (float) (timer / duration);
-            int expand = (int) ((1.0 - alpha) * 34);
+            //alpha opaklık oranı
+            float alpha = (float) (timer / duration); //1.0dan 0.0a iniyo. merminin yok olma efekti
+            int expand = (int) ((1.0 - alpha) * 34); //0.0dan 1.0a artıyo. şok dalgası efekti
             int r = 10 + expand;
 
-            Composite old = g.getComposite();
+            Composite old = g.getComposite(); //opaklık ayarını kopyalıyo 
             g.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, alpha));
+            //kopyalanan ayarı alıyo uyguluyo
 
             g.setColor(source == WorldSide.DAY ? new Color(250, 204, 21) : new Color(168, 85, 247));
-            g.setStroke(new BasicStroke(3f));
+            g.setStroke(new BasicStroke(3f)); //cizim kalınlıgı 3 oldu
             g.drawOval((int) x - r, (int) y - r, r * 2, r * 2);
 
             g.setColor(Color.WHITE);
@@ -94,6 +97,7 @@ public class Projectile {
 
             g.setStroke(new BasicStroke(1f));
             g.setComposite(old);
+            //eski opaklık ayarı ve cizim kalınlıgını(1) uyguluyo
         }
     }
 }

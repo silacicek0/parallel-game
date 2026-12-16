@@ -21,7 +21,7 @@ public class WorldRenderer {
         if (state != null) {
             state.updateEffects(0.016);
             if (state.shakeTimer > 0.0) {
-                shakeX = shakeRandom.nextInt(9) - 4;
+                shakeX = shakeRandom.nextInt(9) - 4; //+4 -4 arası rastgele sapma
                 shakeY = shakeRandom.nextInt(9) - 4;
             }
         }

@@ -10,8 +10,6 @@ import java.util.Random;
 
 public class GameEngine {
 
-    // timer ile dt hesabı, Player ve Platform kullaniyoruz.
-    // nesne olusturma
     private Player dayPlayer;
     private Player nightPlayer;
     private InputHandler input;
@@ -32,7 +30,7 @@ public class GameEngine {
 
     private double moveSpeed = 260.0;
     private double gravity = 1150.0;
-    private double jumpSpeed = -540.0; // yukarı yon negatif
+    private double jumpSpeed = -540.0; // yukari yon negatif
 
     private double dayCameraY = 0.0;
     private double nightCameraY = 0.0;
@@ -86,23 +84,20 @@ public class GameEngine {
     }
 
     public void start() {
-        lastTimeNanos = System.nanoTime(); // dongu baslamadan onceki referans zamani kaydeder (nanosaniye)
+        lastTimeNanos = System.nanoTime();
 
         timer = new Timer(16, (e) -> {
-            long now = System.nanoTime(); // o anki tetiklenme anını nanosaniye olarak alir
+            long now = System.nanoTime();
             double dt = (now - lastTimeNanos) / 1000000000.0;
-            // simdiki zamandan bi onceki zamani cikariyor ve saniyeye ceviriyor
+            lastTimeNanos = now;
 
-            lastTimeNanos = now; // son zamanı simdiki zamana guncelledi
-
-            // pencere beklemesi gibi durumlarda fizigin bozulmasini engeller
             if (dt > 0.05) {
-                dt = 0.05; // simulasyonun bozulmasını engeller 
+                dt = 0.05;
             }
 
             update(dt);
             if (onUpdate != null) {
-                onUpdate.run(); // ekran yeniden cizilir
+                onUpdate.run();
             }
         });
         timer.start();
@@ -144,20 +139,13 @@ public class GameEngine {
             updateClimbPlayer(dayPlayer, dt, input.dayLeft, input.dayRight, input.dayJump, input.dayAction1);
             updateClimbPlayer(nightPlayer, dt, input.nightLeft, input.nightRight, input.nightJump, input.nightAction1);
 
-            // oyuncuların tus durumlarini okur, hareketleri guncellenir
-            // updatePlayerInput(dayPlayer, input.dayLeft, input.dayRight, input.dayJump);
-            // updatePlayerInput(nightPlayer, input.nightLeft, input.nightRight, input.nightJump);
-            // yuksekligi gunceller
             updateMeters(dayPlayer);
             updateMeters(nightPlayer);
 
-            // kureleri toplamaya yarar
             checkOrbCollection(dayPlayer);
             checkOrbCollection(nightPlayer);
 
-            // ekranı hareket ettirir oyuncuya göre
             updateCameraAndGeneration();
-            // ekranın altında kalan blokları vs temizler (memory usage)
             cleanupOffscreenEntities();
         } else if (gameState != null && gameState.phase == GamePhase.SHOWDOWN) {
             updateShowdown(dt);
@@ -168,10 +156,10 @@ public class GameEngine {
         p.updateWeek3Timers(dt);
 
         if (specialKey) {
-            p.activateSpecial();
+            p.activateSpecial(jumpSpeed);
         }
 
-        if (!p.specialActive || p.side == WorldSide.NIGHT) {
+        if (!(p.side == WorldSide.NIGHT && p.specialActive)) {
             p.dx = 0;
             if (left) {
                 p.dx -= moveSpeed;
@@ -243,17 +231,10 @@ public class GameEngine {
         if (random.nextDouble() < 0.65) {
             double orbX = platX + (platWidth / 2.0) - 9.0;
             double orbY = y - 28.0;
-            double orbRoll = random.nextDouble();
-            OrbType type;
-            if (orbRoll < 0.70) {
-                type = OrbType.WP_ORB;
-            } else if (orbRoll < 0.85) {
-                type = OrbType.SUN_CRYSTAL;
-            } else {
-                type = OrbType.MOON_ORB;
-            }
+            OrbType type = (random.nextDouble() < 0.85) ? OrbType.WP_ORB : OrbType.SKILL_ORB;
             orbs.add(new EnergyOrb(orbX, orbY, side, type));
         }
+
     }
 
     private void checkOrbCollection(Player p) {
@@ -341,30 +322,11 @@ public class GameEngine {
         if (plat.broken) {
             return false;
         }
-        // Night Shadow Phase aktifken platformlardan gecebilir
-        if (p.side == WorldSide.NIGHT && p.specialActive) {
-            return false;
-        }
-        // PHASE platformlari: Sun Crystal aktifse veya kendi katilik zamanlamasindaysa kati
         if (plat.type == PlatformType.PHASE) {
             boolean crystalBoost = (gameState != null && gameState.isSunCrystalActive());
             return crystalBoost || plat.solidState;
         }
         return true;
-    }
-
-    private void updatePlayerInput(Player p, boolean left, boolean right, boolean jump) {
-        p.dx = 0;
-        if (left) {
-            p.dx -= moveSpeed;
-        }
-        if (right) {
-            p.dx += moveSpeed;
-        }
-        if (jump && p.isGrounded) {
-            p.dy = jumpSpeed;
-            p.isGrounded = false;
-        }
     }
 
     private void moveHorizontal(Player p, double dt) {
@@ -395,7 +357,7 @@ public class GameEngine {
             }
         }
 
-        java.awt.Rectangle pBounds = p.getBounds();
+        Rectangle pBounds = p.getBounds();
         for (Platform plat : platforms) {
             if (!climbFinished && plat.side != p.side) {
                 continue;
@@ -404,16 +366,8 @@ public class GameEngine {
                 continue;
             }
 
-            java.awt.Rectangle platBounds = plat.getBounds();
+            Rectangle platBounds = plat.getBounds();
             if (pBounds.intersects(platBounds)) {
-                // Day Sun Dash sirasinda kirilabilir blok kirilir ve ekstra WP verir
-                if (p.side == WorldSide.DAY && p.specialActive && plat.type == PlatformType.BREAKABLE) {
-                    plat.broken = true;
-                    p.wpOrbs++;
-                    triggerWpPopup(plat.x + plat.width / 2.0, plat.y, 5);
-                    continue;
-                }
-
                 if (p.dx > 0) {
                     p.x = platBounds.x - p.width;
                 } else if (p.dx < 0) {
@@ -426,7 +380,6 @@ public class GameEngine {
 
     private void moveVertical(Player p, double dt, boolean allowUpdraft) {
         double effectiveGravity = gravity;
-        // Day tarafinda Moon Orb aktifse yukari hava akimi
         if (allowUpdraft && p.side == WorldSide.DAY && gameState != null && gameState.isMoonOrbActive()) {
             effectiveGravity = 600.0;
         }
@@ -435,7 +388,7 @@ public class GameEngine {
         p.y += p.dy * dt;
         p.isGrounded = false;
 
-        java.awt.Rectangle pBounds = p.getBounds();
+        Rectangle pBounds = p.getBounds();
         for (Platform plat : platforms) {
             if (!climbFinished && plat.side != p.side) {
                 continue;
@@ -445,15 +398,8 @@ public class GameEngine {
                 continue;
             }
 
-            java.awt.Rectangle platBounds = plat.getBounds();
+            Rectangle platBounds = plat.getBounds();
             if (pBounds.intersects(platBounds)) {
-                if (p.side == WorldSide.DAY && p.specialActive && plat.type == PlatformType.BREAKABLE) {
-                    plat.broken = true;
-                    p.wpOrbs++;
-                    triggerWpPopup(plat.x + plat.width / 2.0, plat.y, 5);
-                    continue;
-                }
-
                 if (p.dy > 0) {
                     p.y = platBounds.y - p.height;
                     p.dy = 0;
@@ -489,10 +435,10 @@ public class GameEngine {
         p.updateWeek3Timers(dt);
 
         if (specialKey) {
-            p.activateSpecial();
+            p.activateSpecial(jumpSpeed);
         }
 
-        if (!p.specialActive || p.side == WorldSide.NIGHT) {
+        if (!(p.side == WorldSide.NIGHT && p.specialActive)) {
             p.dx = 0;
             if (left) {
                 p.dx -= moveSpeed;
@@ -509,7 +455,6 @@ public class GameEngine {
             p.isGrounded = false;
         }
 
-        // Atis: Day -> Solar Shot, Night -> Crescent Shot
         if (shootKey && p.shootCooldown <= 0.0) {
             spawnProjectile(p);
             p.shootCooldown = p.shootCooldownMax;
@@ -518,7 +463,6 @@ public class GameEngine {
         moveHorizontal(p, dt);
         moveVertical(p, dt, false);
 
-        // Asagi duserse hasar alip tekrar arenaya ciksin
         if (p.y > 650) {
             p.hp = Math.max(0, p.hp - 25);
             p.x = (p.side == WorldSide.DAY) ? 220 : 740;
@@ -530,7 +474,6 @@ public class GameEngine {
     private void spawnProjectile(Player shooter) {
         double speed = (shooter.side == WorldSide.DAY) ? 620.0 : 540.0;
         double vx = shooter.facing * speed;
-        // Night tarafinda hilal atisi hafif kavisli gider
         double vy = (shooter.side == WorldSide.NIGHT) ? -30.0 : 0.0;
         double startX = shooter.x + (shooter.facing > 0 ? shooter.width + 8 : -8);
         double startY = shooter.y + shooter.height / 2.0;

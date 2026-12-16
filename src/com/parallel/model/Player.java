@@ -9,34 +9,29 @@ public class Player {
     public double width = 36, height = 48;
     public boolean isGrounded = false;
     public WorldSide side;
-    public int facing = 1; // bakis yonu
+    public int facing = 1; // bakis yonu: 1 sag, -1 sol
 
     public double heightMeters;  
-    public int wpOrbs;          //yesil küre sayısı 
-    public int skillOrbs;       //  mor güç küresi sayısı
+    public int wpOrbs;          // yesil kure sayisi
+    public int skillOrbs;       // mor guc kuresi sayisi
     
-    // 7 saniyelik aktif buff göstergesi için
-    public String activeBuffName = "";
-    public double buffRemaining = 0.0;
-    public final double BUFF_DURATION = 7.0;
-    
-    // Showdown 100 HP barları için
+    // Showdown 100 HP barlari icin
     public int hp = 100;
     public final int maxHp = 100;
     
-    // Sun Dash (DAY) / Shadow Phase (NIGHT) ve atis bekleme
+    // Ozel yetenekler (3 mor kurede acilir: DAY -> Double Jump, NIGHT -> Dash)
+    public boolean hasDoubleJumped = false;
     public boolean specialActive = false;
     public double specialTimer = 0.0;
-    public double specialDuration = 0.35;
+    public double specialDuration = 0.25;
     public double specialCooldown = 0.0;
-    public double specialCooldownMax = 2.0;
+    public double specialCooldownMax = 1.5;
     public double shootCooldown = 0.0;
     public double shootCooldownMax = 0.40;
-    // ozel guclerin aktifligini 
 
     public Player(double x, double y, WorldSide side) {
         this.side = side;
-        this.facing = (side == WorldSide.DAY) ? 1 : -1; // gunduzse saga geceyse sola bakıs 
+        this.facing = (side == WorldSide.DAY) ? 1 : -1;
         reset(x, y);
     }
 
@@ -48,18 +43,12 @@ public class Player {
         this.isGrounded = false;
         this.facing = (side == WorldSide.DAY) ? 1 : -1;
         
-        this.heightMeters = 0;
-        this.wpOrbs = 0;
-        this.skillOrbs = 0;
-        this.activeBuffName = "";
-        this.buffRemaining = 0.0;
-        this.hp = maxHp;
-
         this.hp = maxHp;
         this.heightMeters = 0;
         this.wpOrbs = 0;
         this.skillOrbs = 0;
         
+        this.hasDoubleJumped = false;
         this.specialActive = false;
         this.specialTimer = 0.0;
         this.specialCooldown = 0.0;
@@ -67,15 +56,15 @@ public class Player {
     }
 
     public int getLevel() {
-        return 1 + (wpOrbs / 3); // her 3 yeşil kürede 1 seviye
+        return 1 + (wpOrbs / 3); // her 3 yesil kurede 1 seviye
     }
 
     public int getWp() {
-        return 10 + (wpOrbs * 5) + ((getLevel() - 1) * 5); // küre + seviye bonusu
+        return 10 + (wpOrbs * 5) + ((getLevel() - 1) * 5); // kure + seviye bonusu
     }
 
     public boolean isSpecialUnlocked() {
-        return skillOrbs >= 3; // 3 mor kürede özel güç açılır
+        return skillOrbs >= 3; // 3 mor kurede ozel yetenek acilir
     }
     
     public int getShotDamage() {
@@ -83,25 +72,34 @@ public class Player {
         return base + (getLevel() - 1) * 3;
     }
 
-    public void activateSpecial() {
-        if (specialCooldown > 0.0) {
+    public void activateSpecial(double jumpSpeed) {
+        if (!isSpecialUnlocked() || specialCooldown > 0.0) {
             return;
         }
-        specialActive = true;
-        specialTimer = specialDuration;
-        specialCooldown = specialCooldownMax;
 
         if (side == WorldSide.DAY) {
-            // Sun Dash: yatay hizli atilma
-            dx = facing * 560.0;
-            dy = 0.0;
+            // DAY: Havadayken ikinci kez ziplama (Double Jump)
+            if (!isGrounded && !hasDoubleJumped) {
+                dy = jumpSpeed;
+                hasDoubleJumped = true;
+                specialActive = true;
+                specialTimer = specialDuration;
+                specialCooldown = 0.3;
+            }
         } else {
-            // Shadow Phase: platformlardan gecis
-            dy = Math.min(dy, -140.0);
+            // NIGHT: Yana hizli kayis (Dash)
+            specialActive = true;
+            specialTimer = specialDuration;
+            specialCooldown = specialCooldownMax;
+            dx = facing * 620.0;
+            dy = 0.0;
         }
     }
     
     public void updateWeek3Timers(double dt) {
+        if (isGrounded) {
+            hasDoubleJumped = false;
+        }
         if (specialActive) {
             specialTimer -= dt;
             if (specialTimer <= 0.0) {
@@ -123,25 +121,6 @@ public class Player {
 
     public void draw(Graphics2D g) {
         int px = (int) x, py = (int) y, pw = (int) width, ph = (int) height;
-
-        // 7 saniyelik aktif buff göstergesi
-        if (buffRemaining > 0.0) {
-            g.setColor(new Color(192, 132, 252, 95));
-            g.fillOval(px - 8, py - 8, pw + 16, ph + 16);
-            g.setColor(new Color(216, 180, 254));
-            g.drawOval(px - 8, py - 8, pw + 16, ph + 16);
-
-            int barW = 44;
-            int barH = 5;
-            int barX = px + (pw - barW) / 2;
-            int barY = py - 14;
-            double ratio = Math.min(1.0, buffRemaining / BUFF_DURATION);
-
-            g.setColor(new Color(17, 24, 39, 200));
-            g.fillRect(barX, barY, barW, barH);
-            g.setColor(new Color(192, 132, 252));
-            g.fillRect(barX, barY, (int) (barW * ratio), barH);
-        }
 
         if (side == WorldSide.DAY) {
             g.setColor(new Color(245, 158, 11));
