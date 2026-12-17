@@ -1,4 +1,3 @@
-
 package com.parallel.model;
 
 import java.util.ArrayList;
@@ -9,42 +8,46 @@ public class GameState {
 
     public GamePhase phase = GamePhase.CLIMB;
     public double remainingTime = 75.0;
-    
-    // benim
-    // 7 sn capraz yardim buff sureleri
+
+    // 5 sn capraz yardim buff sureleri
     public double sunCrystalTimer = 0.0;
     public double moonOrbTimer = 0.0;
 
-    // alarm
+    // Nadir zit simge efekt sureleri (Gunduz kararma / Gece flas)
+    public double dayBlindTimer = 0.0;
+    public double nightFlashTimer = 0.0;
+
+    // alarm ve swap durumlari
     public boolean swapAlarmActive = false;
     public double swapCountdown = 0.0;
     public final double SWAP_DURATION = 5.0;
     public double nextSwapTimer = 18.0;
     public boolean daySwapReady = false;
     public boolean nightSwapReady = false;
+    public boolean worldsSwapped = false;
     public String swapMessage = "";
+    public double swapFeedbackTimer = 0.0;
 
     // Ekran sallantı süresi
     public double shakeTimer = 0.0;
 
-    // Showdown 
+    // Showdown
     public final List<Projectile> projectiles = new ArrayList<>();
     public final List<Projectile.HitEffect> hitEffects = new ArrayList<>();
     public boolean showdownInitialized = false;
     public double showdownElapsed = 0.0;
+    public final double COLLAPSE_INTERVAL = 20.0; // her katın çökme süresi 20 sn
     public int collapsedTiers = 0;
     public String winnerSideText = "";
 
     public final Player dayPlayer;
     public final Player nightPlayer;
     public final List<EnergyOrb> orbs;
-    private final double startY;
 
-    public GameState(Player dayPlayer, Player nightPlayer, List<EnergyOrb> orbs, double startY) {
+    public GameState(Player dayPlayer, Player nightPlayer, List<EnergyOrb> orbs) {
         this.dayPlayer = dayPlayer;
         this.nightPlayer = nightPlayer;
         this.orbs = orbs;
-        this.startY = startY;
     }
 
     public void reset() {
@@ -52,12 +55,16 @@ public class GameState {
         remainingTime = 75.0;
         sunCrystalTimer = 0.0;
         moonOrbTimer = 0.0;
+        dayBlindTimer = 0.0;
+        nightFlashTimer = 0.0;
         swapAlarmActive = false;
         swapCountdown = 0.0;
         nextSwapTimer = 18.0;
         daySwapReady = false;
         nightSwapReady = false;
+        worldsSwapped = false;
         swapMessage = "";
+        swapFeedbackTimer = 0.0;
         shakeTimer = 0.0;
         projectiles.clear();
         hitEffects.clear();
@@ -66,7 +73,17 @@ public class GameState {
         collapsedTiers = 0;
         winnerSideText = "";
     }
-    
+
+    public double getSwapProgress() {
+        if (phase != GamePhase.CLIMB) {
+            return 0.0;
+        }
+        if (swapAlarmActive) {
+            return 1.0;
+        }
+        return Math.max(0.0, Math.min(1.0, (18.0 - nextSwapTimer) / 18.0));
+    }
+
     public boolean isSunCrystalActive() {
         return sunCrystalTimer > 0.0;
     }
@@ -75,11 +92,15 @@ public class GameState {
         return moonOrbTimer > 0.0;
     }
 
-    // önceki paneli tamamen temizleyip temiz düello arenasını kurar
     public void prepareShowdownArena(List<Platform> activePlatforms) {
         if (showdownInitialized) {
             return;
         }
+
+        worldsSwapped = false;
+        dayBlindTimer = 0.0;
+        nightFlashTimer = 0.0;
+        swapFeedbackTimer = 0.0;
 
         activePlatforms.clear();
         if (orbs != null) {
@@ -88,25 +109,25 @@ public class GameState {
         projectiles.clear();
         hitEffects.clear();
 
-        // Kat 0: Zemin (y = 530) -> İlk 10. saniyede çöker
+        // Kat 0: Zemin (y = 530) -> 20. saniyede çöker
         addTierPlatform(activePlatforms, 0, 530, 500, 70, WorldSide.DAY, 0);
         addTierPlatform(activePlatforms, 500, 530, 500, 70, WorldSide.NIGHT, 0);
 
-        // Kat 1: Alt platformlar (y = 420) -> 20. saniyede çöker
+        // Kat 1: Alt platformlar (y = 420) -> 40. saniyede çöker
         addTierPlatform(activePlatforms, 90, 420, 190, 18, WorldSide.DAY, 1);
         addTierPlatform(activePlatforms, 720, 420, 190, 18, WorldSide.NIGHT, 1);
 
-        // Kat 2: Orta köprü (y = 325) -> 30. saniyede çöker
+        // Kat 2: Orta köprü (y = 325) -> 60. saniyede çöker
         addTierPlatform(activePlatforms, 380, 325, 120, 18, WorldSide.DAY, 2);
         addTierPlatform(activePlatforms, 500, 325, 120, 18, WorldSide.NIGHT, 2);
 
-        // Kat 3: Üst kanatlar (y = 225) -> 40. saniyede çöker
+        // Kat 3: Üst kanatlar (y = 225) -> 80. saniyede çöker
         addTierPlatform(activePlatforms, 140, 225, 170, 18, WorldSide.DAY, 3);
         addTierPlatform(activePlatforms, 690, 225, 170, 18, WorldSide.NIGHT, 3);
 
         dayPlayer.hp = dayPlayer.maxHp;
         nightPlayer.hp = nightPlayer.maxHp;
-        
+
         dayPlayer.x = 160;
         dayPlayer.y = 530 - dayPlayer.height;
         dayPlayer.dx = 0;
@@ -119,6 +140,14 @@ public class GameState {
         nightPlayer.dy = 0;
         nightPlayer.isGrounded = true;
 
+        // Duelloda farkli silah tiplerini hemen kullanabilmek icin en az 3 WP
+        if (dayPlayer.wpOrbs < 3) {
+            dayPlayer.wpOrbs = 3;
+        }
+        if (nightPlayer.wpOrbs < 3) {
+            nightPlayer.wpOrbs = 3;
+        }
+
         showdownElapsed = 0.0;
         collapsedTiers = 0;
         showdownInitialized = true;
@@ -130,14 +159,13 @@ public class GameState {
         list.add(p);
     }
 
-    // showdown sırasında her 10 saniyede bir en alttaki katı düşürür
     public void updateShowdownCollapse(double dt, List<Platform> activePlatforms) {
         if (phase != GamePhase.SHOWDOWN) {
             return;
         }
 
         showdownElapsed += dt;
-        int targetTierToCollapse = (int) (showdownElapsed / 10.0);
+        int targetTierToCollapse = (int) (showdownElapsed / COLLAPSE_INTERVAL);
 
         if (targetTierToCollapse > collapsedTiers && collapsedTiers <= 3) {
             for (Platform p : activePlatforms) {
@@ -146,11 +174,10 @@ public class GameState {
                     p.fallSpeed = 40.0;
                 }
             }
-            shakeTimer = 0.65; // platform düşerken ekran sallantısı
+            shakeTimer = 0.65;
             collapsedTiers++;
         }
 
-        // ekran dışına düşen platformları listeden tamamen sil
         activePlatforms.removeIf(p -> p.broken);
     }
 
@@ -167,6 +194,15 @@ public class GameState {
         }
         if (moonOrbTimer > 0.0) {
             moonOrbTimer = Math.max(0.0, moonOrbTimer - dt);
+        }
+        if (dayBlindTimer > 0.0) {
+            dayBlindTimer = Math.max(0.0, dayBlindTimer - dt);
+        }
+        if (nightFlashTimer > 0.0) {
+            nightFlashTimer = Math.max(0.0, nightFlashTimer - dt);
+        }
+        if (swapFeedbackTimer > 0.0) {
+            swapFeedbackTimer = Math.max(0.0, swapFeedbackTimer - dt);
         }
 
         Iterator<Projectile.HitEffect> it = hitEffects.iterator();
@@ -193,7 +229,7 @@ public class GameState {
                 daySwapReady = false;
                 nightSwapReady = false;
                 swapMessage = "ALARM! E + ENTER";
-                shakeTimer = 0.65; // alarm öttüğünde ekran sallantısı
+                shakeTimer = 0.65;
             }
         } else {
             if (dayPressedE) {
@@ -203,14 +239,29 @@ public class GameState {
                 nightSwapReady = true;
             }
             if (daySwapReady && nightSwapReady) {
-                // Basarili swap: +15m ve +15 WP (3 yesil kure karsiligi)
+                worldsSwapped = !worldsSwapped;
+
+                double tempX = dayPlayer.x;
+                double tempY = dayPlayer.y;
+                dayPlayer.x = nightPlayer.x;
+                dayPlayer.y = nightPlayer.y;
+                nightPlayer.x = tempX;
+                nightPlayer.y = tempY;
+
+                dayPlayer.dx = 0.0;
+                dayPlayer.dy = 0.0;
+                dayPlayer.isGrounded = false;
+
+                nightPlayer.dx = 0.0;
+                nightPlayer.dy = 0.0;
+                nightPlayer.isGrounded = false;
+
                 dayPlayer.heightMeters += 15.0;
                 nightPlayer.heightMeters += 15.0;
-                dayPlayer.y -= 120.0;
-                nightPlayer.y -= 120.0;
-                dayPlayer.wpOrbs += 3;
-                nightPlayer.wpOrbs += 3;
-                swapMessage = "SWAP OK! +15m +15 WP";
+                dayPlayer.wpOrbs += 2;
+                nightPlayer.wpOrbs += 2;
+                swapMessage = "SWAP OK! +15m +2 WP";
+                swapFeedbackTimer = 2.0;
 
                 swapAlarmActive = false;
                 swapCountdown = 0.0;
@@ -222,51 +273,46 @@ public class GameState {
 
             swapCountdown -= dt;
             if (swapCountdown <= 0.0) {
-                dayPlayer.wpOrbs = Math.max(0, dayPlayer.wpOrbs - 2);
-                nightPlayer.wpOrbs = Math.max(0, nightPlayer.wpOrbs - 2);
-                dayPlayer.y += 40.0;
-                nightPlayer.y += 40.0;
-                swapMessage = "SWAP MISSED!";
-                
+                if (daySwapReady && !nightSwapReady) {
+                    if (nightPlayer.wpOrbs > 0) {
+                        nightPlayer.wpOrbs = Math.max(0, nightPlayer.wpOrbs - 2);
+                        swapMessage = "NIGHT MISSED! -2 WP";
+                    } else {
+                        swapMessage = "NO WP! FALLING";
+                    }
+                    nightPlayer.dy = 0.0;
+                    nightPlayer.isGrounded = false;
+                } else if (!daySwapReady && nightSwapReady) {
+                    if (dayPlayer.wpOrbs > 0) {
+                        dayPlayer.wpOrbs = Math.max(0, dayPlayer.wpOrbs - 2);
+                        swapMessage = "DAY MISSED! -2 WP";
+                    } else {
+                        swapMessage = "NO WP! FALLING";
+                    }
+                    dayPlayer.dy = 0.0;
+                    dayPlayer.isGrounded = false;
+                } else {
+                    if (dayPlayer.wpOrbs > 0 || nightPlayer.wpOrbs > 0) {
+                        dayPlayer.wpOrbs = Math.max(0, dayPlayer.wpOrbs - 1);
+                        nightPlayer.wpOrbs = Math.max(0, nightPlayer.wpOrbs - 1);
+                        swapMessage = "BOTH MISSED! -1 WP";
+                    } else {
+                        swapMessage = "NO WP! FALLING";
+                    }
+                    dayPlayer.dy = 0.0;
+                    nightPlayer.dy = 0.0;
+                    dayPlayer.isGrounded = false;
+                    nightPlayer.isGrounded = false;
+                }
+
+                swapFeedbackTimer = 2.5;
+                shakeTimer = 0.5;
+
                 swapAlarmActive = false;
                 swapCountdown = 0.0;
                 nextSwapTimer = 18.0;
                 daySwapReady = false;
                 nightSwapReady = false;
-            }
-        }
-    }
-
-    public void update(double dt) {
-        if (phase != GamePhase.CLIMB) {
-            return;
-        }
-
-        remainingTime -= dt;
-        if (remainingTime <= 0) {
-            remainingTime = 0;
-            phase = GamePhase.SHOWDOWN;
-            return;
-        }
-
-        updatePlayer(dayPlayer);
-        updatePlayer(nightPlayer);
-    }
-
-    private void updatePlayer(Player p) {
-        double meters = (startY - p.y) / 40.0;
-        if (meters > p.heightMeters) {
-            p.heightMeters = meters;
-        }
-
-        for (EnergyOrb orb : orbs) {
-            if (!orb.collected && orb.side == p.side && p.getBounds().intersects(orb.getBounds())) {
-                orb.collected = true;
-                if (orb.type == OrbType.WP_ORB) {
-                    p.wpOrbs++;
-                } else {
-                    p.skillOrbs++;
-                }
             }
         }
     }

@@ -42,6 +42,12 @@ public class GameEngine {
     private double wpPopupX = 0.0;
     private double wpPopupY = 0.0;
 
+    // Silah secimi (varsayilan NORMAL) ve bas-cek kontrolu
+    private Projectile.ProjectileType dayWeapon = Projectile.ProjectileType.NORMAL;
+    private Projectile.ProjectileType nightWeapon = Projectile.ProjectileType.NORMAL;
+    private boolean prevDayDown = false;
+    private boolean prevNightDown = false;
+
     private Timer timer;
     private long lastTimeNanos;
 
@@ -152,6 +158,14 @@ public class GameEngine {
         }
     }
 
+    private WorldSide getActiveSide(Player p) {
+        boolean swapped = (gameState != null && gameState.worldsSwapped);
+        if (!swapped) {
+            return p.side;
+        }
+        return (p.side == WorldSide.DAY) ? WorldSide.NIGHT : WorldSide.DAY;
+    }
+
     private void updateClimbPlayer(Player p, double dt, boolean left, boolean right, boolean jump, boolean specialKey) {
         p.updateWeek3Timers(dt);
 
@@ -177,12 +191,16 @@ public class GameEngine {
         }
 
         moveHorizontal(p, dt);
-        moveVertical(p, dt, true);
+        moveVertical(p, dt);
     }
 
     private void updateCameraAndGeneration() {
-        dayCameraY = updateSingleCamera(dayPlayer.y, dayCameraY);
-        nightCameraY = updateSingleCamera(nightPlayer.y, nightCameraY);
+        boolean swapped = (gameState != null && gameState.worldsSwapped);
+        double leftPlayerY = swapped ? nightPlayer.y : dayPlayer.y;
+        double rightPlayerY = swapped ? dayPlayer.y : nightPlayer.y;
+
+        dayCameraY = updateSingleCamera(leftPlayerY, dayCameraY);
+        nightCameraY = updateSingleCamera(rightPlayerY, nightCameraY);
 
         double highestCameraY = Math.min(dayCameraY, nightCameraY);
         generatePlatformsUpTo(highestCameraY - 700.0);
@@ -231,28 +249,44 @@ public class GameEngine {
         if (random.nextDouble() < 0.65) {
             double orbX = platX + (platWidth / 2.0) - 9.0;
             double orbY = y - 28.0;
-            OrbType type = (random.nextDouble() < 0.85) ? OrbType.WP_ORB : OrbType.SKILL_ORB;
+            double orbRoll = random.nextDouble();
+            OrbType type;
+            if (orbRoll < 0.65) {
+                type = OrbType.WP_ORB;
+            } else if (orbRoll < 0.80) {
+                type = OrbType.SKILL_ORB;
+            } else if (side == WorldSide.DAY) {
+                type = OrbType.MOON_ORB;    // Gündüz tarafında Ay simgesi (kararma)
+            } else {
+                type = OrbType.SUN_CRYSTAL; // Gece tarafında Güneş simgesi (flaş)
+            }
             orbs.add(new EnergyOrb(orbX, orbY, side, type));
         }
-
     }
 
     private void checkOrbCollection(Player p) {
         Rectangle pBounds = p.getBounds();
+        WorldSide activeSide = getActiveSide(p);
         for (EnergyOrb orb : orbs) {
-            if (!orb.collected && orb.side == p.side && pBounds.intersects(orb.getBounds())) {
+            if (!orb.collected && orb.side == activeSide && pBounds.intersects(orb.getBounds())) {
                 orb.collected = true;
                 if (orb.type == OrbType.WP_ORB) {
                     p.wpOrbs++;
-                    triggerWpPopup(orb.x, orb.y, 5);
+                    triggerWpPopup(orb.x, orb.y, 1); // 1:1 WP
                 } else if (orb.type == OrbType.SUN_CRYSTAL) {
                     if (gameState != null) {
-                        gameState.sunCrystalTimer = 7.0;
+                        gameState.sunCrystalTimer = 5.0;
+                        if (gameState.nightFlashTimer <= 0.0) {
+                            gameState.nightFlashTimer = 5.0;
+                        }
                     }
                     triggerWpPopup(orb.x, orb.y, 0);
                 } else if (orb.type == OrbType.MOON_ORB) {
                     if (gameState != null) {
-                        gameState.moonOrbTimer = 7.0;
+                        gameState.moonOrbTimer = 5.0;
+                        if (gameState.dayBlindTimer <= 0.0) {
+                            gameState.dayBlindTimer = 5.0;
+                        }
                     }
                     triggerWpPopup(orb.x, orb.y, 0);
                 } else {
@@ -308,6 +342,10 @@ public class GameEngine {
     public void resetGame() {
         remainingTime = 75.0;
         climbFinished = false;
+        dayWeapon = Projectile.ProjectileType.NORMAL;
+        nightWeapon = Projectile.ProjectileType.NORMAL;
+        prevDayDown = false;
+        prevNightDown = false;
 
         dayPlayer.reset(dayStartX, dayStartY);
         nightPlayer.reset(nightStartX, nightStartY);
@@ -331,9 +369,10 @@ public class GameEngine {
 
     private void moveHorizontal(Player p, double dt) {
         p.x += p.dx * dt;
+        WorldSide activeSide = getActiveSide(p);
 
         if (!climbFinished) {
-            if (p.side == WorldSide.DAY) {
+            if (activeSide == WorldSide.DAY) {
                 if (p.x < 0) {
                     p.x = 0;
                 }
@@ -359,7 +398,7 @@ public class GameEngine {
 
         Rectangle pBounds = p.getBounds();
         for (Platform plat : platforms) {
-            if (!climbFinished && plat.side != p.side) {
+            if (!climbFinished && plat.side != activeSide) {
                 continue;
             }
             if (!isPlatformSolidForPlayer(p, plat)) {
@@ -378,22 +417,17 @@ public class GameEngine {
         }
     }
 
-    private void moveVertical(Player p, double dt, boolean allowUpdraft) {
-        double effectiveGravity = gravity;
-        if (allowUpdraft && p.side == WorldSide.DAY && gameState != null && gameState.isMoonOrbActive()) {
-            effectiveGravity = 600.0;
-        }
-
-        p.dy += effectiveGravity * dt;
+    private void moveVertical(Player p, double dt) {
+        p.dy += gravity * dt;
         p.y += p.dy * dt;
         p.isGrounded = false;
 
+        WorldSide activeSide = getActiveSide(p);
         Rectangle pBounds = p.getBounds();
         for (Platform plat : platforms) {
-            if (!climbFinished && plat.side != p.side) {
+            if (!climbFinished && plat.side != activeSide) {
                 continue;
             }
-
             if (!isPlatformSolidForPlayer(p, plat)) {
                 continue;
             }
@@ -421,13 +455,34 @@ public class GameEngine {
         gameState.prepareShowdownArena(platforms);
         gameState.updateShowdownCollapse(dt, platforms);
 
+        // S (dayDown) ve Asagi Ok (nightDown) ile silah degistir (bas-cek)
+        if (input.dayDown && !prevDayDown) {
+            dayWeapon = nextWeapon(dayWeapon);
+        }
+        if (input.nightDown && !prevNightDown) {
+            nightWeapon = nextWeapon(nightWeapon);
+        }
+        prevDayDown = input.dayDown;
+        prevNightDown = input.nightDown;
+
+        // F (dayAction1) ve SHIFT (nightAction1) ile ates et
         updateDuelPlayer(dayPlayer, dt,
-                input.dayLeft, input.dayRight, input.dayJump, input.dayAction1, input.dayDown);
+                input.dayLeft, input.dayRight, input.dayJump, input.dayAction1, input.dayAction1);
         updateDuelPlayer(nightPlayer, dt,
-                input.nightLeft, input.nightRight, input.nightJump, input.nightAction1, input.nightDown);
+                input.nightLeft, input.nightRight, input.nightJump, input.nightAction1, input.nightAction1);
 
         updateProjectiles(dt);
         checkShowdownEnd();
+    }
+
+    private Projectile.ProjectileType nextWeapon(Projectile.ProjectileType current) {
+        if (current == Projectile.ProjectileType.NORMAL) {
+            return Projectile.ProjectileType.TRIPLE;
+        }
+        if (current == Projectile.ProjectileType.TRIPLE) {
+            return Projectile.ProjectileType.HEAVY;
+        }
+        return Projectile.ProjectileType.NORMAL;
     }
 
     private void updateDuelPlayer(Player p, double dt,
@@ -461,7 +516,7 @@ public class GameEngine {
         }
 
         moveHorizontal(p, dt);
-        moveVertical(p, dt, false);
+        moveVertical(p, dt);
 
         if (p.y > 650) {
             p.hp = Math.max(0, p.hp - 25);
@@ -472,13 +527,37 @@ public class GameEngine {
     }
 
     private void spawnProjectile(Player shooter) {
+        Projectile.ProjectileType selected = (shooter.side == WorldSide.DAY) ? dayWeapon : nightWeapon;
+        Projectile.ProjectileType usedType = Projectile.ProjectileType.NORMAL;
+
+        if (selected == Projectile.ProjectileType.TRIPLE && shooter.wpOrbs >= 1) {
+            usedType = Projectile.ProjectileType.TRIPLE;
+            shooter.wpOrbs -= 1;
+        } else if (selected == Projectile.ProjectileType.HEAVY && shooter.wpOrbs >= 2) {
+            usedType = Projectile.ProjectileType.HEAVY;
+            shooter.wpOrbs -= 2;
+        }
+
         double speed = (shooter.side == WorldSide.DAY) ? 620.0 : 540.0;
+        if (usedType == Projectile.ProjectileType.HEAVY) {
+            speed *= 0.72;
+        }
+
         double vx = shooter.facing * speed;
-        double vy = (shooter.side == WorldSide.NIGHT) ? -30.0 : 0.0;
         double startX = shooter.x + (shooter.facing > 0 ? shooter.width + 8 : -8);
         double startY = shooter.y + shooter.height / 2.0;
+        int baseDamage = shooter.getShotDamage();
 
-        gameState.projectiles.add(new Projectile(startX, startY, vx, vy, shooter.side));
+        if (usedType == Projectile.ProjectileType.TRIPLE) {
+            gameState.projectiles.add(new Projectile(startX, startY, vx, -90.0, shooter.side, usedType, baseDamage));
+            gameState.projectiles.add(new Projectile(startX, startY, vx, 0.0, shooter.side, usedType, baseDamage));
+            gameState.projectiles.add(new Projectile(startX, startY, vx, 90.0, shooter.side, usedType, baseDamage));
+        } else if (usedType == Projectile.ProjectileType.HEAVY) {
+            gameState.projectiles.add(new Projectile(startX, startY, vx, 0.0, shooter.side, usedType, baseDamage * 2));
+        } else {
+            double vy = (shooter.side == WorldSide.NIGHT) ? -30.0 : 0.0;
+            gameState.projectiles.add(new Projectile(startX, startY, vx, vy, shooter.side, usedType, baseDamage));
+        }
     }
 
     private void updateProjectiles(double dt) {
@@ -498,11 +577,10 @@ public class GameEngine {
                 continue;
             }
 
-            Player shooter = (proj.owner == WorldSide.DAY) ? dayPlayer : nightPlayer;
             Player target = (proj.owner == WorldSide.DAY) ? nightPlayer : dayPlayer;
 
             if (proj.getBounds().intersects(target.getBounds())) {
-                target.hp = Math.max(0, target.hp - shooter.getShotDamage());
+                target.hp = Math.max(0, target.hp - proj.damage);
                 gameState.spawnHitEffect(proj.x, proj.y, proj.owner);
                 proj.active = false;
                 it.remove();
@@ -518,10 +596,6 @@ public class GameEngine {
             gameState.winnerSideText = "DAY";
             stop();
         }
-    }
-
-    public double getCameraY() {
-        return Math.min(dayCameraY, nightCameraY);
     }
 
     public double getDayCameraY() {
@@ -558,5 +632,13 @@ public class GameEngine {
 
     public boolean isClimbFinished() {
         return climbFinished;
+    }
+
+    public String getDayWeaponName() {
+        return dayWeapon.name();
+    }
+
+    public String getNightWeaponName() {
+        return nightWeapon.name();
     }
 }

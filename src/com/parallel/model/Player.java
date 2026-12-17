@@ -60,7 +60,7 @@ public class Player {
     }
 
     public int getWp() {
-        return 10 + (wpOrbs * 5) + ((getLevel() - 1) * 5); // kure + seviye bonusu
+        return wpOrbs; // [YENİ] sade WP orani: 1 yesil kure = 1 WP
     }
 
     public boolean isSpecialUnlocked() {
