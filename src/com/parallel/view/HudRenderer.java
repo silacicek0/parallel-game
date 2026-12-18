@@ -11,7 +11,8 @@ public class HudRenderer {
 
     // hud alanini cizer
     public void render(Graphics2D g2, int width, GameState state,
-            Player dayPlayer, Player nightPlayer, boolean muted) {
+            Player dayPlayer, Player nightPlayer, boolean muted,
+            int dayLives, int nightLives) {
 
         int hudHeight = 52;
         int splitX = width / 2;
@@ -32,11 +33,18 @@ public class HudRenderer {
         String leftLabel = swapped ? "NIGHT" : "DAY";
         String rightLabel = swapped ? "DAY" : "NIGHT";
 
+        int leftLives = swapped ? nightLives : dayLives;
+        int rightLives = swapped ? dayLives : nightLives;
+
         // wp ve level bilgileri (dogrudan wpOrbs okunuyor)
         g2.setColor(swapped ? new Color(125, 211, 252) : new Color(251, 191, 36));
-        g2.drawString(leftLabel + " | WP:" + leftPlayer.wpOrbs + " LV." + leftPlayer.getLevel(), 12, 31);
+        g2.drawString(leftLabel + " | WP:" + leftPlayer.wpOrbs + " LV." + leftPlayer.getLevel(), 12, 24);
         g2.setColor(swapped ? new Color(251, 191, 36) : new Color(125, 211, 252));
-        g2.drawString(rightLabel + " | WP:" + rightPlayer.wpOrbs + " LV." + rightPlayer.getLevel(), splitX + 12, 31);
+        g2.drawString(rightLabel + " | WP:" + rightPlayer.wpOrbs + " LV." + rightPlayer.getLevel(), splitX + 12, 24);
+
+        g2.setColor(new Color(248, 113, 113));
+        g2.drawString("♥".repeat(Math.max(0, leftLives)), 12, 43);
+        g2.drawString("♥".repeat(Math.max(0, rightLives)), splitX + 12, 43);
 
         double maxMeters = Math.max(dayPlayer.heightMeters, nightPlayer.heightMeters);
         int totalWp = dayPlayer.wpOrbs + nightPlayer.wpOrbs;

@@ -71,7 +71,7 @@ public class WorldRenderer {
         // GECE: Yıldızlar + hilal ay
         g.setColor(new Color(255, 255, 255, 200));
         int[][] stars = {{55, 120}, {140, 75}, {230, 140}, {310, 90}, {420, 180},
-                         {90, 240}, {195, 280}, {360, 260}, {450, 110}, {280, 210}};
+        {90, 240}, {195, 280}, {360, 260}, {450, 110}, {280, 210}};
         for (int[] s : stars) {
             g.fillOval(nightX + s[0], s[1], 3, 3);
         }
@@ -178,14 +178,26 @@ public class WorldRenderer {
             }
         }
 
-        Player playerInPanel;
-        if (panelSide == WorldSide.DAY) {
-            playerInPanel = swapped ? nightPlayer : dayPlayer;
-        } else {
-            playerInPanel = swapped ? dayPlayer : nightPlayer;
+        if (engine != null && engine.getSkyHazards() != null) {
+            boolean panelIsNight = (panelSide == WorldSide.DAY) ? swapped : !swapped;
+            for (SkyHazard hazard : engine.getSkyHazards()) {
+                if (hazard.active && hazard.side == panelSide) {
+                    hazard.draw(g, panelIsNight);
+                }
+            }
         }
-        if (playerInPanel != null) {
-            playerInPanel.draw(g);
+
+        if (dayPlayer != null) {
+            boolean inLeft = dayPlayer.x < 500.0;
+            if ((panelSide == WorldSide.DAY && inLeft) || (panelSide == WorldSide.NIGHT && !inLeft)) {
+                dayPlayer.draw(g);
+            }
+        }
+        if (nightPlayer != null) {
+            boolean inLeft = nightPlayer.x < 500.0;
+            if ((panelSide == WorldSide.DAY && inLeft) || (panelSide == WorldSide.NIGHT && !inLeft)) {
+                nightPlayer.draw(g);
+            }
         }
 
         if (engine != null && engine.isWpPopupActive()) {
