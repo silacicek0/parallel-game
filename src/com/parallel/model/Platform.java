@@ -15,7 +15,10 @@ public class Platform {
 
     // Kırılabilir platform gecikme değişkenleri
     public boolean breaking = false;
-    public double breakTimer = 0.45;
+    public double breakDelay = 1.0;       // bastıktan kaç sn sonra kırılsın (eskisi 0.45)
+    public double breakTimer = breakDelay;
+    public double respawnDelay = 4.0;     // kırıldıktan kaç sn sonra geri gelsin
+    public double respawnTimer = respawnDelay;
 
     // Showdown arena düsme değişkenleri
     public int arenaTier = -1;     // 0: zemin, 1: alt, 2: orta, 3: üst
@@ -48,14 +51,31 @@ public class Platform {
             }
             return;
         }
-
-        if (type == PlatformType.BREAKABLE && breaking && !broken) {
-            breakTimer -= dt;
-            if (breakTimer <= 0.0) {
-                broken = true;
-            }
-            return;
+        
+        if (type == PlatformType.BREAKABLE) {
+    if (broken) {
+        respawnTimer -= dt;
+        if (respawnTimer <= 0.0) {
+            broken = false;
+            breaking = false;
+            breakTimer = breakDelay;
+            respawnTimer = respawnDelay;
         }
+        return;
+    }
+
+    if (breaking) {
+        breakTimer -= dt;
+        if (breakTimer <= 0.0) {
+            broken = true;
+            breaking = false;
+            respawnTimer = respawnDelay;
+        }
+        return;
+    }
+}
+
+        
 
         if (type == PlatformType.PHASE) {
             solidState = (worldTime % 6.0) < 3.5;

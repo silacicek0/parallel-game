@@ -18,6 +18,22 @@ public class GameEngine {
     private List<EnergyOrb> orbs;
     private GameState gameState;
     private Random random = new Random();
+    private boolean lastDayBreakable = false;
+    private boolean lastNightBreakable = false;
+
+    private PlatformType lastDayPlatformType = PlatformType.NORMAL;
+    private PlatformType lastNightPlatformType = PlatformType.NORMAL;
+
+    private int dayLives = 3;
+    private int nightLives = 3;
+    private final List<SkyHazard> skyHazards = new java.util.ArrayList<>();
+    private double dayHazardTimer = 3.5;
+    private double nightHazardTimer = 5.0;
+
+    private double lastDayPlatX = 110.0;
+    private double lastDayPlatW = 160.0;
+    private double lastNightPlatX = 610.0;
+    private double lastNightPlatW = 160.0;
 
     // baslangic koordinatlari
     private double dayStartX;
@@ -87,6 +103,18 @@ public class GameEngine {
         highestPlatformY = 420.0;
 
         generatePlatformsUpTo(-1200.0);
+
+        lastDayBreakable = false;
+        lastNightBreakable = false;
+
+        lastDayPlatformType = PlatformType.NORMAL;
+        lastNightPlatformType = PlatformType.NORMAL;
+
+        dayLives = 3;
+        nightLives = 3;
+        skyHazards.clear();
+        dayHazardTimer = 2.5 + random.nextDouble() * 3.5;
+        nightHazardTimer = 3.0 + random.nextDouble() * 4.0;
     }
 
     public void start() {
@@ -151,6 +179,11 @@ public class GameEngine {
             checkOrbCollection(dayPlayer);
             checkOrbCollection(nightPlayer);
 
+            updateSkyHazards(dt);
+            if (dayLives <= 0 || nightLives <= 0) {
+                return;
+            }
+
             updateCameraAndGeneration();
             cleanupOffscreenEntities();
         } else if (gameState != null && gameState.phase == GamePhase.SHOWDOWN) {
@@ -196,8 +229,9 @@ public class GameEngine {
 
     private void updateCameraAndGeneration() {
         boolean swapped = (gameState != null && gameState.worldsSwapped);
-        double leftPlayerY = swapped ? nightPlayer.y : dayPlayer.y;
-        double rightPlayerY = swapped ? dayPlayer.y : nightPlayer.y;
+
+        double leftPlayerY = (dayPlayer.x < 500.0) ? dayPlayer.y : nightPlayer.y;
+        double rightPlayerY = (nightPlayer.x >= 500.0) ? nightPlayer.y : dayPlayer.y;
 
         dayCameraY = updateSingleCamera(leftPlayerY, dayCameraY);
         nightCameraY = updateSingleCamera(rightPlayerY, nightCameraY);
@@ -208,7 +242,18 @@ public class GameEngine {
 
     private double updateSingleCamera(double playerY, double currentCameraY) {
         double targetCameraY = Math.min(0.0, playerY - 260.0);
-        return currentCameraY + (targetCameraY - currentCameraY) * 0.25;
+
+        // Düşerken kadrajın altında kalmasın
+        if (playerY - currentCameraY > 460.0) {
+            targetCameraY = Math.min(0.0, playerY - 460.0);
+        }
+        // Çıkarken kadrajın üstünden taşmasın
+        if (playerY - currentCameraY < 120.0) {
+            targetCameraY = Math.min(0.0, playerY - 120.0);
+        }
+
+        double factor = (targetCameraY > currentCameraY) ? 0.55 : 0.25;
+        return currentCameraY + (targetCameraY - currentCameraY) * factor;
     }
 
     private void generatePlatformsUpTo(double targetY) {
@@ -232,14 +277,69 @@ public class GameEngine {
                 ? (500.0 - platWidth - 20.0)
                 : (1000.0 - platWidth - 20.0);
 
+        double prevX = (side == WorldSide.DAY) ? lastDayPlatX : lastNightPlatX;
+        double prevW = (side == WorldSide.DAY) ? lastDayPlatW : lastNightPlatW;
+        double prevCenter = prevX + prevW / 2.0;
+
         double platX = minX + random.nextDouble() * Math.max(1.0, maxX - minX);
+
+        // Üstteki geniş platformun altında sıkışmayı önlemek için yatay mesafe zorla
+        double newCenter = platX + platWidth / 2.0;
+        double minCenterDelta = 115.0;
+        if (Math.abs(newCenter - prevCenter) < minCenterDelta) {
+            double candidateRight = prevCenter + minCenterDelta - platWidth / 2.0;
+            double candidateLeft = prevCenter - minCenterDelta - platWidth / 2.0;
+
+            boolean rightFits = candidateRight <= maxX;
+            boolean leftFits = candidateLeft >= minX;
+
+            if (rightFits && leftFits) {
+                platX = random.nextBoolean() ? candidateRight : candidateLeft;
+            } else if (rightFits) {
+                platX = candidateRight;
+            } else if (leftFits) {
+                platX = candidateLeft;
+            } else {
+                platX = (prevCenter < (minX + maxX) / 2.0 + platWidth / 2.0) ? maxX : minX;
+            }
+        }
+
+        // Küçük platformun hemen üstüne çok dar/uzak düşen geniş blokta kenar payı bırak
+        if (platWidth > prevW + 25.0) {
+            platWidth = Math.max(105.0, prevW + 15.0);
+            maxX = (side == WorldSide.DAY)
+                    ? (500.0 - platWidth - 20.0)
+                    : (1000.0 - platWidth - 20.0);
+            platX = Math.max(minX, Math.min(maxX, platX));
+        }
+
+        if (side == WorldSide.DAY) {
+            lastDayPlatX = platX;
+            lastDayPlatW = platWidth;
+        } else {
+            lastNightPlatX = platX;
+            lastNightPlatW = platWidth;
+        }
+
+        PlatformType lastType = (side == WorldSide.DAY) ? lastDayPlatformType : lastNightPlatformType;
+        boolean blockBreakable = (lastType == PlatformType.BREAKABLE);
+        boolean blockPhase = (lastType == PlatformType.PHASE);
 
         PlatformType pType = PlatformType.NORMAL;
         double r = random.nextDouble();
-        if (r < 0.20) {
+
+        if (r < 0.20 && !blockBreakable) {
             pType = PlatformType.BREAKABLE;
-        } else if (r < 0.38) {
+        } else if (r < 0.38 && !blockPhase) {
             pType = PlatformType.PHASE;
+        } else if (r < 0.20 && blockBreakable && !blockPhase) {
+            pType = PlatformType.PHASE;
+        }
+
+        if (side == WorldSide.DAY) {
+            lastDayPlatformType = pType;
+        } else {
+            lastNightPlatformType = pType;
         }
 
         Platform newPlat = new Platform(platX, y, platWidth, platHeight, side, pType);
@@ -354,6 +454,18 @@ public class GameEngine {
             gameState.reset();
         }
         initProceduralWorld();
+
+        lastDayBreakable = false;
+        lastNightBreakable = false;
+
+        lastDayPlatformType = PlatformType.NORMAL;
+        lastNightPlatformType = PlatformType.NORMAL;
+
+        dayLives = 3;
+        nightLives = 3;
+        skyHazards.clear();
+        dayHazardTimer = 2.5 + random.nextDouble() * 3.5;
+        nightHazardTimer = 3.0 + random.nextDouble() * 4.0;
     }
 
     private boolean isPlatformSolidForPlayer(Player p, Platform plat) {
@@ -372,27 +484,13 @@ public class GameEngine {
         WorldSide activeSide = getActiveSide(p);
 
         if (!climbFinished) {
-            if (activeSide == WorldSide.DAY) {
-                if (p.x < 0) {
-                    p.x = 0;
-                }
-                if (p.x + p.width > 500) {
-                    p.x = 500 - p.width;
-                }
-            } else {
-                if (p.x < 500) {
-                    p.x = 500;
-                }
-                if (p.x + p.width > 1000) {
-                    p.x = 1000 - p.width;
-                }
-            }
-        } else {
-            if (p.x < 0) {
-                p.x = 0;
-            }
-            if (p.x + p.width > 1000) {
-                p.x = 1000 - p.width;
+            double minX = (activeSide == WorldSide.DAY) ? 0.0 : 500.0;
+            double maxX = (activeSide == WorldSide.DAY) ? 500.0 : 1000.0;
+
+            if (p.dx < 0 && p.x < minX) {
+                p.x = maxX - p.width;
+            } else if (p.dx > 0 && p.x + p.width > maxX) {
+                p.x = minX;
             }
         }
 
@@ -439,7 +537,7 @@ public class GameEngine {
                     p.dy = 0;
                     p.isGrounded = true;
 
-                    if (plat.type == PlatformType.BREAKABLE) {
+                    if (plat.type == PlatformType.BREAKABLE && !plat.broken) {
                         plat.breaking = true;
                     }
                 } else if (p.dy < 0) {
@@ -596,6 +694,93 @@ public class GameEngine {
             gameState.winnerSideText = "DAY";
             stop();
         }
+    }
+
+    private void updateSkyHazards(double dt) {
+        dayHazardTimer -= dt;
+        if (dayHazardTimer <= 0.0) {
+            spawnSkyHazard(WorldSide.DAY, dayCameraY);
+            dayHazardTimer = 3.5 + random.nextDouble() * 4.5;
+        }
+
+        nightHazardTimer -= dt;
+        if (nightHazardTimer <= 0.0) {
+            spawnSkyHazard(WorldSide.NIGHT, nightCameraY);
+            nightHazardTimer = 4.0 + random.nextDouble() * 5.0;
+        }
+
+        Iterator<SkyHazard> it = skyHazards.iterator();
+        while (it.hasNext()) {
+            SkyHazard h = it.next();
+            h.update(dt);
+
+            if (h.x < -60 || h.x > 1060) {
+                it.remove();
+                continue;
+            }
+
+            if (checkHazardHit(dayPlayer, h)) {
+                h.active = false;
+                it.remove();
+                dayLives = Math.max(0, dayLives - 1);
+                if (gameState != null) {
+                    gameState.shakeTimer = 0.45;
+                    if (dayLives == 0) {
+                        gameState.winnerSideText = "NIGHT";
+                        stop();
+                        return;
+                    }
+                }
+                continue;
+            }
+
+            if (checkHazardHit(nightPlayer, h)) {
+                h.active = false;
+                it.remove();
+                nightLives = Math.max(0, nightLives - 1);
+                if (gameState != null) {
+                    gameState.shakeTimer = 0.45;
+                    if (nightLives == 0) {
+                        gameState.winnerSideText = "DAY";
+                        stop();
+                        return;
+                    }
+                }
+            }
+        }
+    }
+
+    private void spawnSkyHazard(WorldSide side, double camY) {
+        boolean fromLeft = random.nextBoolean();
+        double minX = (side == WorldSide.DAY) ? 0.0 : 500.0;
+        double maxX = (side == WorldSide.DAY) ? 500.0 : 1000.0;
+        double startX = fromLeft ? (minX - 30.0) : (maxX + 30.0);
+        double speed = (side == WorldSide.DAY) ? (135.0 + random.nextInt(65)) : (115.0 + random.nextInt(55));
+        double vx = fromLeft ? speed : -speed;
+        double startY = camY + 80.0 + random.nextDouble() * 340.0;
+
+        skyHazards.add(new SkyHazard(startX, startY, vx, side));
+    }
+
+    private boolean checkHazardHit(Player p, SkyHazard h) {
+        if (p == null || !h.active) {
+            return false;
+        }
+        boolean playerInLeft = p.x < 500.0;
+        boolean hazardInLeft = h.x < 500.0;
+        return playerInLeft == hazardInLeft && p.getBounds().intersects(h.getBounds());
+    }
+
+    public List<SkyHazard> getSkyHazards() {
+        return skyHazards;
+    }
+
+    public int getDayLives() {
+        return dayLives;
+    }
+
+    public int getNightLives() {
+        return nightLives;
     }
 
     public double getDayCameraY() {
