@@ -120,21 +120,26 @@ public class GameEngine {
     public void start() {
         lastTimeNanos = System.nanoTime();
 
-        timer = new Timer(16, (e) -> {
-            long now = System.nanoTime();
-            double dt = (now - lastTimeNanos) / 1000000000.0;
-            lastTimeNanos = now;
+        if (timer == null) {
+            timer = new Timer(16, (e) -> {
+                long now = System.nanoTime();
+                double dt = (now - lastTimeNanos) / 1000000000.0;
+                lastTimeNanos = now;
 
-            if (dt > 0.05) {
-                dt = 0.05;
-            }
+                if (dt > 0.05) {
+                    dt = 0.05;
+                }
 
-            update(dt);
-            if (onUpdate != null) {
-                onUpdate.run();
-            }
-        });
-        timer.start();
+                update(dt);
+                if (onUpdate != null) {
+                    onUpdate.run();
+                }
+            });
+        }
+
+        if (!timer.isRunning()) {
+            timer.start();
+        }
     }
 
     public void update(double dt) {
@@ -228,8 +233,6 @@ public class GameEngine {
     }
 
     private void updateCameraAndGeneration() {
-        boolean swapped = (gameState != null && gameState.worldsSwapped);
-
         double leftPlayerY = (dayPlayer.x < 500.0) ? dayPlayer.y : nightPlayer.y;
         double rightPlayerY = (nightPlayer.x >= 500.0) ? nightPlayer.y : dayPlayer.y;
 
@@ -243,11 +246,9 @@ public class GameEngine {
     private double updateSingleCamera(double playerY, double currentCameraY) {
         double targetCameraY = Math.min(0.0, playerY - 260.0);
 
-        // Düşerken kadrajın altında kalmasın
         if (playerY - currentCameraY > 460.0) {
             targetCameraY = Math.min(0.0, playerY - 460.0);
         }
-        // Çıkarken kadrajın üstünden taşmasın
         if (playerY - currentCameraY < 120.0) {
             targetCameraY = Math.min(0.0, playerY - 120.0);
         }
@@ -283,7 +284,6 @@ public class GameEngine {
 
         double platX = minX + random.nextDouble() * Math.max(1.0, maxX - minX);
 
-        // Üstteki geniş platformun altında sıkışmayı önlemek için yatay mesafe zorla
         double newCenter = platX + platWidth / 2.0;
         double minCenterDelta = 115.0;
         if (Math.abs(newCenter - prevCenter) < minCenterDelta) {
@@ -304,7 +304,6 @@ public class GameEngine {
             }
         }
 
-        // Küçük platformun hemen üstüne çok dar/uzak düşen geniş blokta kenar payı bırak
         if (platWidth > prevW + 25.0) {
             platWidth = Math.max(105.0, prevW + 15.0);
             maxX = (side == WorldSide.DAY)
@@ -356,9 +355,9 @@ public class GameEngine {
             } else if (orbRoll < 0.80) {
                 type = OrbType.SKILL_ORB;
             } else if (side == WorldSide.DAY) {
-                type = OrbType.MOON_ORB;    // Gündüz tarafında Ay simgesi (kararma)
+                type = OrbType.MOON_ORB;
             } else {
-                type = OrbType.SUN_CRYSTAL; // Gece tarafında Güneş simgesi (flaş)
+                type = OrbType.SUN_CRYSTAL;
             }
             orbs.add(new EnergyOrb(orbX, orbY, side, type));
         }
@@ -372,7 +371,7 @@ public class GameEngine {
                 orb.collected = true;
                 if (orb.type == OrbType.WP_ORB) {
                     p.wpOrbs++;
-                    triggerWpPopup(orb.x, orb.y, 1); // 1:1 WP
+                    triggerWpPopup(orb.x, orb.y, 1);
                 } else if (orb.type == OrbType.SUN_CRYSTAL) {
                     if (gameState != null) {
                         gameState.sunCrystalTimer = 5.0;
@@ -452,6 +451,7 @@ public class GameEngine {
 
         if (gameState != null) {
             gameState.reset();
+            gameState.remainingTime = remainingTime;
         }
         initProceduralWorld();
 
@@ -466,6 +466,13 @@ public class GameEngine {
         skyHazards.clear();
         dayHazardTimer = 2.5 + random.nextDouble() * 3.5;
         nightHazardTimer = 3.0 + random.nextDouble() * 4.0;
+
+        // Onceki turda stop() cagrildiysa donguyu yeniden baslat ve dt sicramasini onle
+        start();
+
+        if (onUpdate != null) {
+            onUpdate.run();
+        }
     }
 
     private boolean isPlatformSolidForPlayer(Player p, Platform plat) {
@@ -553,7 +560,6 @@ public class GameEngine {
         gameState.prepareShowdownArena(platforms);
         gameState.updateShowdownCollapse(dt, platforms);
 
-        // S (dayDown) ve Asagi Ok (nightDown) ile silah degistir (bas-cek)
         if (input.dayDown && !prevDayDown) {
             dayWeapon = nextWeapon(dayWeapon);
         }
@@ -563,7 +569,6 @@ public class GameEngine {
         prevDayDown = input.dayDown;
         prevNightDown = input.nightDown;
 
-        // F (dayAction1) ve SHIFT (nightAction1) ile ates et
         updateDuelPlayer(dayPlayer, dt,
                 input.dayLeft, input.dayRight, input.dayJump, input.dayAction1, input.dayAction1);
         updateDuelPlayer(nightPlayer, dt,
