@@ -11,7 +11,7 @@ public class Player {
 
     public double x, y;
     public double dx, dy;
-    public double width = 44, height = 54;
+    public double width = 56, height = 68;
     public boolean isGrounded = false;
     public WorldSide side;
     public int facing = 1; // bakis yonu: 1 sag, -1 sol
@@ -65,28 +65,49 @@ public class Player {
     }
 
     private BufferedImage loadImage(String fileName) {
+        BufferedImage img = null;
         try {
-            // 1. Önce classpath (src/images veya resources/images) içinden ara
             URL url = Player.class.getResource("/images/" + fileName);
             if (url != null) {
-                return ImageIO.read(url);
-            }
-            // 2. Bulamazsa doğrudan proje klasöründeki alternatif yollardan ara
-            String[] paths = {
-                "src/images/" + fileName,
-                "src/main/resources/images/" + fileName,
-                "images/" + fileName
-            };
-            for (String p : paths) {
-                File f = new File(p);
-                if (f.exists()) {
-                    return ImageIO.read(f);
+                img = ImageIO.read(url);
+            } else {
+                String[] paths = {
+                    "src/images/" + fileName,
+                    "src/main/resources/images/" + fileName,
+                    "images/" + fileName
+                };
+                for (String p : paths) {
+                    File f = new File(p);
+                    if (f.exists()) {
+                        img = ImageIO.read(f);
+                        break;
+                    }
                 }
             }
         } catch (IOException | IllegalArgumentException e) {
-            // sessizce yedek cizime dus
+            return null;
         }
-        return null;
+        return (img != null) ? makeWhiteTransparent(img) : null;
+    }
+
+    private BufferedImage makeWhiteTransparent(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        BufferedImage dst = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+        for (int py = 0; py < h; py++) {
+            for (int px = 0; px < w; px++) {
+                int argb = src.getRGB(px, py);
+                int r = (argb >> 16) & 0xFF;
+                int g = (argb >> 8) & 0xFF;
+                int b = argb & 0xFF;
+                if (r > 235 && g > 235 && b > 235) {
+                    dst.setRGB(px, py, 0x00000000);
+                } else {
+                    dst.setRGB(px, py, argb);
+                }
+            }
+        }
+        return dst;
     }
 
     public void reset(double startX, double startY) {
@@ -131,7 +152,8 @@ public class Player {
             return;
         }
 
-        if (side == WorldSide.DAY) {
+        if (side == WorldSide.NIGHT) {
+            // Gece: Double Jump
             if (!isGrounded && !hasDoubleJumped) {
                 dy = jumpSpeed;
                 hasDoubleJumped = true;
@@ -140,6 +162,7 @@ public class Player {
                 specialCooldown = 0.3;
             }
         } else {
+            // Gunduz: Yana Kayma (Dash)
             specialActive = true;
             specialTimer = specialDuration;
             specialCooldown = specialCooldownMax;

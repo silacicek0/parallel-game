@@ -33,7 +33,7 @@ public class EnergyOrb {
             g.setColor(new Color(187, 247, 208));
             g.fillOval((int) x + 4, (int) y + 4, 6, 6);
         } else {
-            // mor
+            // mor (SKILL_ORB + hileli SUN_CRYSTAL / MOON_ORB hepsi ayni mor)
             g.setColor(new Color(168, 85, 247));
             g.fillOval((int) x, (int) y, size + 2, size + 2);
             g.setColor(new Color(243, 232, 255));

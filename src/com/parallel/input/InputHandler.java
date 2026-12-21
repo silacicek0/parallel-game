@@ -2,89 +2,102 @@ package com.parallel.input;
 
 import java.awt.event.*;
 
-public class InputHandler extends KeyAdapter{
-    //oyuncuların tuslara basması / bırakması (girdi kontrolü)
-    
+public class InputHandler extends KeyAdapter {
+    // oyuncuların tuslara basması / bırakması (girdi kontrolü)
+
     // day oyuncusu
-    public boolean dayLeft; // sola yatay
-    public boolean dayRight; // saga yatay
-    public boolean dayJump; // ziplama
-    public boolean dayDown; // asagi yon / platformdan inme
-    public boolean dayAction1; // cift ziplama
-    public boolean dayE; // world swap esnasinda enter ile birlikte basilan tus
-    
+    public boolean dayLeft;     // A - sola yatay
+    public boolean dayRight;    // D - saga yatay
+    public boolean dayJump;     // W - ziplama
+    public boolean dayDown;     // S - silah degistirme (duello)
+    public boolean dayAction1;  // F - ates etme (duello)
+    public boolean daySpecial;  // Q - ozel guc (dash)
+    public boolean dayE;        // E - world swap
+
     // night oyuncusu
-    public boolean nightLeft; // sola yatay
-    public boolean nightRight; // saga yatay
-    public boolean nightJump; // ziplama
-    public boolean nightDown; // asagi yon / platformdan inme
-    public boolean nightEnter; // world swap sirasinda e ile birlikte basilan tus
-    public boolean nightAction1; // ek hareket
-    
+    public boolean nightLeft;    // Sol ok - sola yatay
+    public boolean nightRight;   // Sag ok - saga yatay
+    public boolean nightJump;    // Yukari ok - ziplama
+    public boolean nightDown;    // Asagi ok - silah degistirme (duello)
+    public boolean nightEnter;   // Enter - world swap
+    public boolean nightAction1; // Shift - ates etme (duello)
+    public boolean nightSpecial; // Numpad 0 / 0 - ozel guc (double jump)
+
     // tuslara basma
     @Override
-    public void keyPressed(KeyEvent e){
+    public void keyPressed(KeyEvent e) {
+        int code = e.getKeyCode();
+
         // day tusları
-        if(e.getKeyCode() == KeyEvent.VK_A){
+        if (code == KeyEvent.VK_A) {
             dayLeft = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_D){
+        } else if (code == KeyEvent.VK_D) {
             dayRight = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_W){
+        } else if (code == KeyEvent.VK_W) {
             dayJump = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_S){
+        } else if (code == KeyEvent.VK_S) {
             dayDown = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_F){
+        } else if (code == KeyEvent.VK_F) {
             dayAction1 = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_E){
+        } else if (code == KeyEvent.VK_Q) {
+            daySpecial = true;
+        } else if (code == KeyEvent.VK_E) {
             dayE = true;
-            
-        // night tusları
-        } else if(e.getKeyCode() == KeyEvent.VK_LEFT){
+
+            // night tusları
+        } else if (code == KeyEvent.VK_LEFT) {
             nightLeft = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_RIGHT){
+        } else if (code == KeyEvent.VK_RIGHT) {
             nightRight = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_UP){
+        } else if (code == KeyEvent.VK_UP) {
             nightJump = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_DOWN){
+        } else if (code == KeyEvent.VK_DOWN) {
             nightDown = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_ENTER){
+        } else if (code == KeyEvent.VK_ENTER) {
             nightEnter = true;
-        } else if(e.getKeyCode() == KeyEvent.VK_SHIFT){
+        } else if (code == KeyEvent.VK_SHIFT) {
             nightAction1 = true;
+        } else if (code == KeyEvent.VK_NUMPAD0 || code == KeyEvent.VK_0) {
+            nightSpecial = true;
         }
     }
-    
+
     // tusları bırakma
     @Override
-    public void keyReleased(KeyEvent e){
+    public void keyReleased(KeyEvent e) {
+        int code = e.getKeyCode();
+
         // day tusları
-        if(e.getKeyCode() == KeyEvent.VK_A){
+        if (code == KeyEvent.VK_A) {
             dayLeft = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_D){
+        } else if (code == KeyEvent.VK_D) {
             dayRight = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_W){
+        } else if (code == KeyEvent.VK_W) {
             dayJump = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_S){
+        } else if (code == KeyEvent.VK_S) {
             dayDown = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_F){
+        } else if (code == KeyEvent.VK_F) {
             dayAction1 = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_E){
+        } else if (code == KeyEvent.VK_Q) {
+            daySpecial = false;
+        } else if (code == KeyEvent.VK_E) {
             dayE = false;
-            
-        // night tusları
-        } else if(e.getKeyCode() == KeyEvent.VK_LEFT){
+
+            // night tusları
+        } else if (code == KeyEvent.VK_LEFT) {
             nightLeft = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_RIGHT){
+        } else if (code == KeyEvent.VK_RIGHT) {
             nightRight = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_UP){
+        } else if (code == KeyEvent.VK_UP) {
             nightJump = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_DOWN){
+        } else if (code == KeyEvent.VK_DOWN) {
             nightDown = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_ENTER){
+        } else if (code == KeyEvent.VK_ENTER) {
             nightEnter = false;
-        } else if(e.getKeyCode() == KeyEvent.VK_SHIFT){
+        } else if (code == KeyEvent.VK_SHIFT) {
             nightAction1 = false;
+        } else if (code == KeyEvent.VK_NUMPAD0 || code == KeyEvent.VK_0) {
+            nightSpecial = false;
         }
     }
 }
-

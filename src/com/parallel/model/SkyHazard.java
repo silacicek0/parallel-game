@@ -12,9 +12,9 @@ public class SkyHazard {
     public double x;
     public double y;
     public double vx;
-    public int width = 44;
-    public int height = 32;
-    public WorldSide side; // DAY = kuş, NIGHT = baykuş
+    public int width = 58;   
+    public int height = 42;  
+    public WorldSide side; // DAY = kuş, NIGHT = baykuş/yarasa
     public boolean active = true;
     public double wingPhase = 0.0;
 
@@ -44,26 +44,60 @@ public class SkyHazard {
     }
 
     private static BufferedImage loadImage(String fileName) {
+        BufferedImage img = null;
         try {
             URL url = SkyHazard.class.getResource("/images/" + fileName);
             if (url != null) {
-                return ImageIO.read(url);
-            }
-            String[] paths = {
-                "src/images/" + fileName,
-                "src/main/resources/images/" + fileName,
-                "images/" + fileName
-            };
-            for (String p : paths) {
-                File f = new File(p);
-                if (f.exists()) {
-                    return ImageIO.read(f);
+                img = ImageIO.read(url);
+            } else {
+                String[] paths = {
+                    "src/images/" + fileName,
+                    "src/main/resources/images/" + fileName,
+                    "images/" + fileName
+                };
+                for (String p : paths) {
+                    File f = new File(p);
+                    if (f.exists()) {
+                        img = ImageIO.read(f);
+                        break;
+                    }
                 }
             }
         } catch (IOException | IllegalArgumentException e) {
-            // sessizce yedek cizime dus
+            return null;
         }
-        return null;
+        return (img != null) ? makeWhiteTransparent(img) : null;
+    }
+
+    private static BufferedImage makeWhiteTransparent(BufferedImage src) {
+        int w = src.getWidth();
+        int h = src.getHeight();
+        BufferedImage dst = new BufferedImage(w, h, BufferedImage.TYPE_INT_ARGB);
+
+        // Sol üst köşedeki (0,0) pikseli arka plan rengi olarak al
+        int bgArgb = src.getRGB(0, 0);
+        int bgR = (bgArgb >> 16) & 0xFF;
+        int bgG = (bgArgb >> 8) & 0xFF;
+        int bgB = bgArgb & 0xFF;
+
+        int tolerance = 45; // Köşe rengine ne kadar benzeyenler silinsin
+
+        for (int py = 0; py < h; py++) {
+            for (int px = 0; px < w; px++) {
+                int argb = src.getRGB(px, py);
+                int r = (argb >> 16) & 0xFF;
+                int g = (argb >> 8) & 0xFF;
+                int b = argb & 0xFF;
+
+                int diff = Math.abs(r - bgR) + Math.abs(g - bgG) + Math.abs(b - bgB);
+                if (diff < tolerance) {
+                    dst.setRGB(px, py, 0x00000000); // şeffaf yap
+                } else {
+                    dst.setRGB(px, py, argb);
+                }
+            }
+        }
+        return dst;
     }
 
     public void update(double dt) {

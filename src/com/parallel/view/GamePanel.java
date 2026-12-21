@@ -31,7 +31,8 @@ public class GamePanel extends JPanel {
         setPreferredSize(new Dimension(width, height));
         setFocusable(true); // key listener icin sart!!
 
-        double startY = 472.0;
+        // Karakter boyu 68px oldugu icin platformun ustune tam oturmasi adina 14px yukari cekildi
+        double startY = 458.0;
 
         // baslangic konumlari
         dayPlayer = new Player(180, startY, WorldSide.DAY);

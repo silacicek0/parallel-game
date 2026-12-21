@@ -18,8 +18,6 @@ public class GameEngine {
     private List<EnergyOrb> orbs;
     private GameState gameState;
     private Random random = new Random();
-    private boolean lastDayBreakable = false;
-    private boolean lastNightBreakable = false;
 
     private PlatformType lastDayPlatformType = PlatformType.NORMAL;
     private PlatformType lastNightPlatformType = PlatformType.NORMAL;
@@ -46,7 +44,7 @@ public class GameEngine {
 
     private double moveSpeed = 260.0;
     private double gravity = 1150.0;
-    private double jumpSpeed = -540.0; // yukari yon negatif
+    private double jumpSpeed = -590.0; // yukari yon negatif
 
     private double dayCameraY = 0.0;
     private double nightCameraY = 0.0;
@@ -98,14 +96,11 @@ public class GameEngine {
         platforms.add(new Platform(0, 520, 500, 80, WorldSide.DAY));
         platforms.add(new Platform(500, 520, 500, 80, WorldSide.NIGHT));
 
-        platforms.add(new Platform(110, 420, 160, 18, WorldSide.DAY));
-        platforms.add(new Platform(610, 420, 160, 18, WorldSide.NIGHT));
-        highestPlatformY = 420.0;
+        platforms.add(new Platform(110, 395, 160, 18, WorldSide.DAY));
+        platforms.add(new Platform(610, 395, 160, 18, WorldSide.NIGHT));
+        highestPlatformY = 395.0;
 
         generatePlatformsUpTo(-1200.0);
-
-        lastDayBreakable = false;
-        lastNightBreakable = false;
 
         lastDayPlatformType = PlatformType.NORMAL;
         lastNightPlatformType = PlatformType.NORMAL;
@@ -175,8 +170,8 @@ public class GameEngine {
                 return;
             }
 
-            updateClimbPlayer(dayPlayer, dt, input.dayLeft, input.dayRight, input.dayJump, input.dayAction1);
-            updateClimbPlayer(nightPlayer, dt, input.nightLeft, input.nightRight, input.nightJump, input.nightAction1);
+            updateClimbPlayer(dayPlayer, dt, input.dayLeft, input.dayRight, input.dayJump, input.daySpecial);
+            updateClimbPlayer(nightPlayer, dt, input.nightLeft, input.nightRight, input.nightJump, input.nightSpecial);
 
             updateMeters(dayPlayer);
             updateMeters(nightPlayer);
@@ -211,7 +206,7 @@ public class GameEngine {
             p.activateSpecial(jumpSpeed);
         }
 
-        if (!(p.side == WorldSide.NIGHT && p.specialActive)) {
+        if (!(p.side == WorldSide.DAY && p.specialActive)) {
             p.dx = 0;
             if (left) {
                 p.dx -= moveSpeed;
@@ -259,7 +254,7 @@ public class GameEngine {
 
     private void generatePlatformsUpTo(double targetY) {
         while (highestPlatformY > targetY) {
-            double stepY = 75.0 + random.nextInt(35);
+            double stepY = 110.0 + random.nextInt(25); // 110 - 135 px arasi
             double nextY = highestPlatformY - stepY;
 
             spawnSidePlatform(nextY, WorldSide.DAY);
@@ -350,14 +345,14 @@ public class GameEngine {
             double orbY = y - 28.0;
             double orbRoll = random.nextDouble();
             OrbType type;
-            if (orbRoll < 0.65) {
-                type = OrbType.WP_ORB;
-            } else if (orbRoll < 0.80) {
-                type = OrbType.SKILL_ORB;
+            if (orbRoll < 0.60) {
+                type = OrbType.WP_ORB;       // %60 yesil
+            } else if (orbRoll < 0.90) {
+                type = OrbType.SKILL_ORB;    // %30 gercek mor
             } else if (side == WorldSide.DAY) {
-                type = OrbType.MOON_ORB;
+                type = OrbType.MOON_ORB;     // %10 hileli mor (kararma)
             } else {
-                type = OrbType.SUN_CRYSTAL;
+                type = OrbType.SUN_CRYSTAL;  // %10 hileli mor (flas)
             }
             orbs.add(new EnergyOrb(orbX, orbY, side, type));
         }
@@ -372,19 +367,18 @@ public class GameEngine {
                 if (orb.type == OrbType.WP_ORB) {
                     p.wpOrbs++;
                     triggerWpPopup(orb.x, orb.y, 1);
-                } else if (orb.type == OrbType.SUN_CRYSTAL) {
+                } else if (orb.type == OrbType.SUN_CRYSTAL || orb.type == OrbType.MOON_ORB) {
                     if (gameState != null) {
-                        gameState.sunCrystalTimer = 5.0;
-                        if (gameState.nightFlashTimer <= 0.0) {
-                            gameState.nightFlashTimer = 5.0;
-                        }
-                    }
-                    triggerWpPopup(orb.x, orb.y, 0);
-                } else if (orb.type == OrbType.MOON_ORB) {
-                    if (gameState != null) {
-                        gameState.moonOrbTimer = 5.0;
-                        if (gameState.dayBlindTimer <= 0.0) {
-                            gameState.dayBlindTimer = 5.0;
+                        if (p.side == WorldSide.DAY) {
+                            gameState.moonOrbTimer = 5.0;
+                            if (gameState.dayBlindTimer <= 0.0) {
+                                gameState.dayBlindTimer = 5.0; // Gunduz aldi -> Gunduze kararma
+                            }
+                        } else {
+                            gameState.sunCrystalTimer = 5.0;
+                            if (gameState.nightFlashTimer <= 0.0) {
+                                gameState.nightFlashTimer = 5.0; // Gece aldi -> Geceye flas
+                            }
                         }
                     }
                     triggerWpPopup(orb.x, orb.y, 0);
@@ -455,9 +449,6 @@ public class GameEngine {
         }
         initProceduralWorld();
 
-        lastDayBreakable = false;
-        lastNightBreakable = false;
-
         lastDayPlatformType = PlatformType.NORMAL;
         lastNightPlatformType = PlatformType.NORMAL;
 
@@ -467,7 +458,6 @@ public class GameEngine {
         dayHazardTimer = 2.5 + random.nextDouble() * 3.5;
         nightHazardTimer = 3.0 + random.nextDouble() * 4.0;
 
-        // Onceki turda stop() cagrildiysa donguyu yeniden baslat ve dt sicramasini onle
         start();
 
         if (onUpdate != null) {
@@ -569,10 +559,11 @@ public class GameEngine {
         prevDayDown = input.dayDown;
         prevNightDown = input.nightDown;
 
+        // Ozel gucler Q ve 0 (Numpad0) ile, atis F ve Shift ile tetiklenir
         updateDuelPlayer(dayPlayer, dt,
-                input.dayLeft, input.dayRight, input.dayJump, input.dayAction1, input.dayAction1);
+                input.dayLeft, input.dayRight, input.dayJump, input.daySpecial, input.dayAction1);
         updateDuelPlayer(nightPlayer, dt,
-                input.nightLeft, input.nightRight, input.nightJump, input.nightAction1, input.nightAction1);
+                input.nightLeft, input.nightRight, input.nightJump, input.nightSpecial, input.nightAction1);
 
         updateProjectiles(dt);
         checkShowdownEnd();
@@ -596,7 +587,7 @@ public class GameEngine {
             p.activateSpecial(jumpSpeed);
         }
 
-        if (!(p.side == WorldSide.NIGHT && p.specialActive)) {
+        if (!(p.side == WorldSide.DAY && p.specialActive)) {
             p.dx = 0;
             if (left) {
                 p.dx -= moveSpeed;

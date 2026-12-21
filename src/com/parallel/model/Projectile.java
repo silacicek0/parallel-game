@@ -7,7 +7,7 @@ public class Projectile {
     // [YENİ] Silah / mermi tipleri
     public enum ProjectileType {
         NORMAL, // 0 WP - standart hizli top
-        TRIPLE, // 1 WP - uclu yelpaze atisi
+        TRIPLE, // 1 WP - uclu atis
         HEAVY   // 2 WP - buyuk, 2x hasarli agir kure
     }
 

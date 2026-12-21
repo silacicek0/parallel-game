@@ -46,6 +46,19 @@ public class HudRenderer {
         g2.drawString("♥".repeat(Math.max(0, leftLives)), 12, 43);
         g2.drawString("♥".repeat(Math.max(0, rightLives)), splitX + 12, 43);
 
+        // Ozel guc (mor kure) durumu
+        String leftSk = leftPlayer.isSpecialUnlocked()
+                ? ("SK:" + (leftPlayer.side == WorldSide.DAY ? "Q" : "0"))
+                : ("SK:" + leftPlayer.skillOrbs + "/3");
+        String rightSk = rightPlayer.isSpecialUnlocked()
+                ? ("SK:" + (rightPlayer.side == WorldSide.DAY ? "Q" : "0"))
+                : ("SK:" + rightPlayer.skillOrbs + "/3");
+
+        g2.setColor(leftPlayer.isSpecialUnlocked() ? new Color(192, 132, 252) : new Color(156, 163, 175));
+        g2.drawString(leftSk, 68, 43);
+        g2.setColor(rightPlayer.isSpecialUnlocked() ? new Color(192, 132, 252) : new Color(156, 163, 175));
+        g2.drawString(rightSk, splitX + 68, 43);
+
         double maxMeters = Math.max(dayPlayer.heightMeters, nightPlayer.heightMeters);
         int totalWp = dayPlayer.wpOrbs + nightPlayer.wpOrbs;
         int maxLevel = Math.max(dayPlayer.getLevel(), nightPlayer.getLevel());
