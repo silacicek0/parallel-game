@@ -28,15 +28,19 @@ public class GamePanel extends JPanel {
     private boolean muted = false;
 
     public GamePanel() {
+        this(true, true);
+    }
+
+    public GamePanel(boolean dayIsGirl, boolean nightIsGirl) {
         setPreferredSize(new Dimension(width, height));
         setFocusable(true); // key listener icin sart!!
 
         // Karakter boyu 68px oldugu icin platformun ustune tam oturmasi adina 14px yukari cekildi
         double startY = 458.0;
 
-        // baslangic konumlari
-        dayPlayer = new Player(180, startY, WorldSide.DAY);
-        nightPlayer = new Player(680, startY, WorldSide.NIGHT);
+        // baslangic konumlari (StartPanel'den secilen cinsiyetlerle)
+        dayPlayer = new Player(180, startY, WorldSide.DAY, dayIsGirl);
+        nightPlayer = new Player(680, startY, WorldSide.NIGHT, nightIsGirl);
 
         // platform ve kureleri olustur
         platforms = new ArrayList<>();

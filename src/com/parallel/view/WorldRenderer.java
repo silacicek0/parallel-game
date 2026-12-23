@@ -319,45 +319,78 @@ public class WorldRenderer {
     }
 
     private void drawSwapAlarmOverlay(Graphics2D g, int width, GameState state) {
-        int boxW = 460;
-        int boxH = 92;
+        int boxW = 480;
+        int boxH = 112;
         int boxX = (width - boxW) / 2;
         int boxY = 66;
 
-        g.setColor(new Color(127, 29, 29, 225));
-        g.fillRoundRect(boxX, boxY, boxW, boxH, 14, 14);
-        g.setColor(new Color(248, 113, 113));
-        g.setStroke(new BasicStroke(2.5f));
-        g.drawRoundRect(boxX, boxY, boxW, boxH, 14, 14);
+        // Yanıp sönme (pulse) efekti için zaman bazlı değer
+        boolean pulse = ((System.currentTimeMillis() / 220) % 2) == 0;
+
+        // Arka plan kutusu
+        g.setColor(new Color(127, 29, 29, 235));
+        g.fillRoundRect(boxX, boxY, boxW, boxH, 16, 16);
+        g.setColor(pulse ? new Color(250, 204, 21) : new Color(248, 113, 113));
+        g.setStroke(new BasicStroke(3f));
+        g.drawRoundRect(boxX, boxY, boxW, boxH, 16, 16);
         g.setStroke(new BasicStroke(1f));
 
+        // Başlık
         g.setFont(new Font("SansSerif", Font.BOLD, 16));
         g.setColor(Color.WHITE);
-        String title = "ALARM! WORLDS ARE SWAPPING";
+        String title = "PRESS TO SWAP WORLDS!";
         int titleW = g.getFontMetrics().stringWidth(title);
-        g.drawString(title, boxX + (boxW - titleW) / 2, boxY + 25);
+        g.drawString(title, boxX + (boxW - titleW) / 2, boxY + 24);
 
+        // Süre barı
         int barX = boxX + 24;
-        int barY = boxY + 35;
+        int barY = boxY + 34;
         int barW = boxW - 48;
-        int barH = 12;
+        int barH = 10;
         double ratio = Math.max(0.0, Math.min(1.0, state.swapCountdown / state.SWAP_DURATION));
 
         g.setColor(new Color(69, 10, 10));
-        g.fillRoundRect(barX, barY, barW, barH, 6, 6);
+        g.fillRoundRect(barX, barY, barW, barH, 5, 5);
         g.setColor(new Color(250, 204, 21));
-        g.fillRoundRect(barX, barY, (int) (barW * ratio), barH, 6, 6);
+        g.fillRoundRect(barX, barY, (int) (barW * ratio), barH, 5, 5);
 
-        g.setFont(new Font("SansSerif", Font.BOLD, 12));
+        // DAY [E] büyük tuş kutusu
+        drawKeyPrompt(g, barX, boxY + 54, 195, 44, "E", "DAY", state.daySwapReady,
+                new Color(251, 191, 36), pulse);
 
-        g.setColor(state.daySwapReady ? new Color(34, 197, 94) : new Color(251, 191, 36));
-        String dayStatus = state.daySwapReady ? "DAY [E]: READY ✓" : "DAY [E]: WAITING...";
-        g.drawString(dayStatus, barX, boxY + 72);
+        // NIGHT [ENTER] büyük tuş kutusu
+        drawKeyPrompt(g, barX + barW - 195, boxY + 54, 195, 44, "ENTER", "NIGHT", state.nightSwapReady,
+                new Color(125, 211, 252), pulse);
+    }
 
-        g.setColor(state.nightSwapReady ? new Color(34, 197, 94) : new Color(125, 211, 252));
-        String nightStatus = state.nightSwapReady ? "NIGHT [ENTER]: READY ✓" : "NIGHT [ENTER]: WAITING...";
-        int nightW = g.getFontMetrics().stringWidth(nightStatus);
-        g.drawString(nightStatus, barX + barW - nightW, boxY + 72);
+    private void drawKeyPrompt(Graphics2D g, int x, int y, int w, int h,
+            String keyText, String label, boolean ready, Color accentColor, boolean pulse) {
+
+        Color bg = ready ? new Color(22, 163, 74) : (pulse ? accentColor : new Color(31, 41, 55));
+        Color fg = ready ? Color.WHITE : (pulse ? Color.BLACK : Color.WHITE);
+
+        // Tuş gölgesi (klavye tuşu hissi için)
+        g.setColor(new Color(0, 0, 0, 120));
+        g.fillRoundRect(x, y + 4, w, h, 10, 10);
+
+        // Tuş gövdesi
+        g.setColor(bg);
+        g.fillRoundRect(x, y, w, h, 10, 10);
+        g.setColor(Color.WHITE);
+        g.setStroke(new BasicStroke(2f));
+        g.drawRoundRect(x, y, w, h, 10, 10);
+        g.setStroke(new BasicStroke(1f));
+
+        // Tuş üzerindeki yazı
+        g.setColor(fg);
+        g.setFont(new Font("SansSerif", Font.BOLD, 16));
+        String mainText = ready ? ("[" + keyText + "] READY ✓") : ("PRESS [" + keyText + "]");
+        int tw = g.getFontMetrics().stringWidth(mainText);
+        g.drawString(mainText, x + (w - tw) / 2, y + 22);
+
+        g.setFont(new Font("SansSerif", Font.BOLD, 11));
+        int lw = g.getFontMetrics().stringWidth(label);
+        g.drawString(label, x + (w - lw) / 2, y + 37);
     }
 
     private void drawSwapFeedbackBanner(Graphics2D g, int width, String message) {

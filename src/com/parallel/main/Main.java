@@ -1,6 +1,7 @@
 package com.parallel.main;
 
 import com.parallel.view.GamePanel;
+import com.parallel.view.StartPanel;
 import javax.swing.*;
 
 public class Main {
@@ -12,14 +13,19 @@ public class Main {
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setResizable(false);
 
-            GamePanel panel = new GamePanel();
-            frame.add(panel);
+            StartPanel startPanel = new StartPanel((dayIsGirl, nightIsGirl) -> {
+                GamePanel gamePanel = new GamePanel(dayIsGirl, nightIsGirl);
+                frame.setContentPane(gamePanel);
+                frame.revalidate();
+                frame.repaint();
+                gamePanel.requestFocusInWindow();
+            });
+
+            frame.setContentPane(startPanel);
             frame.pack();
             frame.setLocationRelativeTo(null);
             frame.setVisible(true);
-
-            panel.requestFocusInWindow();
+            startPanel.requestFocusInWindow();
         });
     }
-
 }
