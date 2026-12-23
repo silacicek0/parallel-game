@@ -277,7 +277,7 @@ public class StartPanel extends JPanel {
         g2.setColor(new Color(34, 197, 94));
         g2.fillOval(225, height - 30, 16, 16);
         g2.setColor(Color.WHITE);
-        g2.drawString("Green: +1 WP (Level & Damage)", 248, height - 17);
+        g2.drawString("Green: +1 Ammo (Level & Damage)", 248, height - 17);
 
         g2.setColor(new Color(168, 85, 247));
         g2.fillOval(515, height - 30, 16, 16);

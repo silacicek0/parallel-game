@@ -165,6 +165,7 @@ public class GameEngine {
                 climbFinished = true;
                 if (gameState != null) {
                     gameState.phase = GamePhase.SHOWDOWN;
+                    gameState.initShowdownBonusHp(dayLives, nightLives);
                     gameState.prepareShowdownArena(platforms);
                 }
                 return;
@@ -442,6 +443,8 @@ public class GameEngine {
 
         dayPlayer.reset(dayStartX, dayStartY);
         nightPlayer.reset(nightStartX, nightStartY);
+        dayPlayer.hp = dayPlayer.maxHp;
+        nightPlayer.hp = nightPlayer.maxHp;
 
         if (gameState != null) {
             gameState.reset();
@@ -613,7 +616,7 @@ public class GameEngine {
         moveVertical(p, dt);
 
         if (p.y > 650) {
-            p.hp = Math.max(0, p.hp - 25);
+            gameState.applyShowdownDamage(p.side, 25.0);
             p.x = (p.side == WorldSide.DAY) ? 220 : 740;
             p.y = 200;
             p.dy = 0;
@@ -674,7 +677,7 @@ public class GameEngine {
             Player target = (proj.owner == WorldSide.DAY) ? nightPlayer : dayPlayer;
 
             if (proj.getBounds().intersects(target.getBounds())) {
-                target.hp = Math.max(0, target.hp - proj.damage);
+                gameState.applyShowdownDamage(target.side, proj.damage);
                 gameState.spawnHitEffect(proj.x, proj.y, proj.owner);
                 proj.active = false;
                 it.remove();
