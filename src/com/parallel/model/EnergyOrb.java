@@ -28,15 +28,15 @@ public class EnergyOrb {
 
         if (type == OrbType.WP_ORB) {
             // yesil
-            g.setColor(new Color(34, 197, 94));
+            g.setColor(new Color(34, 197, 94)); //yesil rengi
             g.fillOval((int) x, (int) y, size, size);
-            g.setColor(new Color(187, 247, 208));
+            g.setColor(new Color(187, 247, 208)); //yesilin parlaması
             g.fillOval((int) x + 4, (int) y + 4, 6, 6);
         } else {
             // mor (SKILL_ORB + hileli SUN_CRYSTAL / MOON_ORB hepsi ayni mor)
-            g.setColor(new Color(168, 85, 247));
+            g.setColor(new Color(168, 85, 247)); //mor rengi
             g.fillOval((int) x, (int) y, size + 2, size + 2);
-            g.setColor(new Color(243, 232, 255));
+            g.setColor(new Color(243, 232, 255)); //morun parlaması
             g.fillOval((int) x + 5, (int) y + 5, 6, 6);
         }
     }

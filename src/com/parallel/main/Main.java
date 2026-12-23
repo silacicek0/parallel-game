@@ -15,15 +15,15 @@ public class Main {
 
             StartPanel startPanel = new StartPanel((dayIsGirl, nightIsGirl) -> {
                 GamePanel gamePanel = new GamePanel(dayIsGirl, nightIsGirl);
-                frame.setContentPane(gamePanel);
-                frame.revalidate();
+                frame.setContentPane(gamePanel); //yeni pencere açılmıyor, aynı pencerenin içi değişiyor
+                frame.revalidate(); //içerik değişti, yerleşimi yeniden hesapla der
                 frame.repaint();
                 gamePanel.requestFocusInWindow();
             });
 
             frame.setContentPane(startPanel);
             frame.pack();
-            frame.setLocationRelativeTo(null);
+            frame.setLocationRelativeTo(null); //ekranın ortasından baslatır
             frame.setVisible(true);
             startPanel.requestFocusInWindow();
         });

@@ -1,4 +1,3 @@
-
 package com.parallel.model;
 
 import java.awt.*;
@@ -10,15 +9,15 @@ public class Platform {
     public PlatformType type = PlatformType.NORMAL;
 
     public boolean broken = false;
-    public boolean solidState = true;
-    public double phaseAlpha = 1.0;
+    public boolean solidState = true;  //katı mı saydam mı tutuyor, katı
+    public double phaseAlpha = 1.0; //saydamlık
 
     // Kırılabilir platform gecikme değişkenleri
     public boolean breaking = false;
-    public double breakDelay = 1.0;       // bastıktan kaç sn sonra kırılsın (eskisi 0.45)
-    public double breakTimer = breakDelay;
-    public double respawnDelay = 4.0;     // kırıldıktan kaç sn sonra geri gelsin
-    public double respawnTimer = respawnDelay;
+    public double breakDelay = 1.0;       // bastıktan 1 sn sonra kırılsın 
+    public double breakTimer = breakDelay; //gerisayım
+    public double respawnDelay = 4.0;     // kırıldıktan 4 sn sonra geri gelsin
+    public double respawnTimer = respawnDelay; //gerisayım
 
     // Showdown arena düsme değişkenleri
     public int arenaTier = -1;     // 0: zemin, 1: alt, 2: orta, 3: üst
@@ -44,38 +43,36 @@ public class Platform {
 
     public void updateVisuals(double dt, double worldTime) {
         if (falling) {
-            fallSpeed += 420.0 * dt;
+            fallSpeed += 420.0 * dt; //ivme
             y += fallSpeed * dt;
-            if (y > 700) {
+            if (y > 700) { //ekran 600
                 broken = true;
             }
             return;
         }
-        
+
         if (type == PlatformType.BREAKABLE) {
-    if (broken) {
-        respawnTimer -= dt;
-        if (respawnTimer <= 0.0) {
-            broken = false;
-            breaking = false;
-            breakTimer = breakDelay;
-            respawnTimer = respawnDelay;
-        }
-        return;
-    }
+            if (broken) {
+                respawnTimer -= dt;
+                if (respawnTimer <= 0.0) {
+                    broken = false;
+                    breaking = false;
+                    breakTimer = breakDelay;
+                    respawnTimer = respawnDelay;
+                }
+                return;
+            }
 
-    if (breaking) {
-        breakTimer -= dt;
-        if (breakTimer <= 0.0) {
-            broken = true;
-            breaking = false;
-            respawnTimer = respawnDelay;
+            if (breaking) {
+                breakTimer -= dt;
+                if (breakTimer <= 0.0) {
+                    broken = true;
+                    breaking = false;
+                    respawnTimer = respawnDelay;
+                }
+                return;
+            }
         }
-        return;
-    }
-}
-
-        
 
         if (type == PlatformType.PHASE) {
             solidState = (worldTime % 6.0) < 3.5;
@@ -92,7 +89,7 @@ public class Platform {
 
         // 1. Kırılabilir blok
         if (type == PlatformType.BREAKABLE) {
-            int shakeOffset = (breaking && !broken) ? (int) (Math.sin(breakTimer * 60) * 3) : 0;
+            int shakeOffset = (breaking && !broken) ? (int) (Math.sin(breakTimer * 60) * 3) : 0; // kırılırkenki effect
             g.setColor(side == WorldSide.DAY ? new Color(180, 83, 9) : new Color(67, 56, 202));
             g.fillRect(px + shakeOffset, py, pw, ph);
             g.setColor(breaking ? Color.RED : new Color(254, 215, 170));

@@ -101,8 +101,8 @@ public class GamePanel extends JPanel {
         String title = winner + " WINS!";
         g2.setFont(new Font("SansSerif", Font.BOLD, 36));
         g2.setColor(new Color(250, 204, 21));
-        int tw = g2.getFontMetrics().stringWidth(title);
-        g2.drawString(title, (width - tw) / 2, height / 2 - 10);
+        int tw = g2.getFontMetrics().stringWidth(title);  //Yazının piksel olarak gerçek genişliğini (tw) ölçer.
+        g2.drawString(title, (width - tw) / 2, height / 2 - 10); //ve onu ortalar
 
         String sub = "Click RESET to play again";
         g2.setFont(new Font("SansSerif", Font.BOLD, 15));

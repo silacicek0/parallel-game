@@ -15,16 +15,15 @@ public class Projectile {
     public double vx, vy;
     public int radius = 7;
     public WorldSide owner;
-    public boolean active = true;
+    public boolean active = true;  //mermi oyunda mı
     public ProjectileType type = ProjectileType.NORMAL; // [YENİ]
     public int damage = 12;                             // [YENİ] merminin kendi hasari
 
-    // Eski 5 parametreli constructor bozulmasin diye varsayilan NORMAL'e yonlendirildi
     public Projectile(double x, double y, double vx, double vy, WorldSide owner) {
         this(x, y, vx, vy, owner, ProjectileType.NORMAL, 12); // [YENİ]
     }
 
-    // [YENİ] Tip ve hasar alan yeni constructor
+    //yeni constructor
     public Projectile(double x, double y, double vx, double vy, WorldSide owner, ProjectileType type, int damage) {
         this.x = x;
         this.y = y;
@@ -34,7 +33,7 @@ public class Projectile {
         this.type = type;
         this.damage = damage;
 
-        // [YENİ] Tipe gore mermi yaricapi
+        // [YENİ] 
         if (type == ProjectileType.HEAVY) {
             this.radius = 13;
         } else if (type == ProjectileType.TRIPLE) {
@@ -77,7 +76,7 @@ public class Projectile {
             g.fillOval(cx - 3, cy - 3, 6, 6);
         }
 
-        // [YENİ] HEAVY icin beyaz dis cerceve
+        // [YENİ] HEAVY icin beyaz dıs cerceve
         if (type == ProjectileType.HEAVY) {
             g.setColor(Color.WHITE);
             g.setStroke(new BasicStroke(2f));

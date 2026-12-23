@@ -35,7 +35,7 @@ public class StartPanel extends JPanel {
     private final Rectangle nightLeftArrow = new Rectangle(602, 370, 44, 52);
     private final Rectangle nightRightArrow = new Rectangle(844, 370, 44, 52);
 
-    private boolean hoverPlay = false;
+    private boolean hoverPlay = false; //fare imleci PLAY butonunun üzerindeyse true, değilse false olur.
 
     public StartPanel(StartListener listener) {
         this.listener = listener;
@@ -50,7 +50,7 @@ public class StartPanel extends JPanel {
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
-                Point p = e.getPoint();
+                Point p = e.getPoint(); //farenin tıklandığı piksel koordinatını (x, y) alır.
                 if (playBtnBounds.contains(p)) {
                     if (listener != null) {
                         listener.onStartGame(dayIsGirl, nightIsGirl);
@@ -129,12 +129,12 @@ public class StartPanel extends JPanel {
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         Graphics2D g2 = (Graphics2D) g;
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); //cizimi pürüzsüzlestirir
 
         int halfW = width / 2;
 
         // 1. Gradyan Gokyuzu (Sol Day, Sag Night)
-        GradientPaint dayGrad = new GradientPaint(
+        GradientPaint dayGrad = new GradientPaint(  //yumuşak renk geçişi
                 0, 0, new Color(56, 189, 248),
                 0, height, new Color(254, 240, 138));
         g2.setPaint(dayGrad);

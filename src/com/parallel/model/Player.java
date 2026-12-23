@@ -33,6 +33,7 @@ public class Player {
     public double shootCooldown = 0.0;
     public double shootCooldownMax = 0.40;
 
+    //karakter resimlerini tutarlar
     private BufferedImage imgFront;
     private BufferedImage imgRight;
     private BufferedImage imgLeft;
@@ -46,7 +47,7 @@ public class Player {
         this.isGirl = isGirl;
         this.facing = (side == WorldSide.DAY) ? 1 : -1;
         reset(x, y);
-        loadSprites();
+        loadSprites(); //secilen oyuncunun 3 farklı yönünü hazır ediyo
     }
 
     public void setGender(boolean isGirl) {
@@ -173,7 +174,7 @@ public class Player {
 
     public void updateWeek3Timers(double dt) {
         if (isGrounded) {
-            hasDoubleJumped = false;
+            hasDoubleJumped = false; //doublejump hakkı yenilenir
         }
         if (specialActive) {
             specialTimer -= dt;
@@ -197,6 +198,7 @@ public class Player {
     public void draw(Graphics2D g) {
         int px = (int) x, py = (int) y, pw = (int) width, ph = (int) height;
 
+        //hareket yerine göre resmi degistrmk
         BufferedImage current = imgFront;
         if (dx > 0 && imgRight != null) {
             current = imgRight;
@@ -209,7 +211,7 @@ public class Player {
             return;
         }
 
-        // Yedek cizim
+        // Yedek cizimler
         if (side == WorldSide.DAY) {
             g.setColor(new Color(245, 158, 11));
             g.fillRoundRect(px, py, pw, ph, 10, 10);
