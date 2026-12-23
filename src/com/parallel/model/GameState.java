@@ -31,6 +31,12 @@ public class GameState {
     // Ekran sallantı süresi
     public double shakeTimer = 0.0;
 
+    // Showdown ekstra can (kalan can basina %20 maxHp)
+    public double dayBonusHp = 0.0;
+    public double dayBonusMaxHp = 0.0;
+    public double nightBonusHp = 0.0;
+    public double nightBonusMaxHp = 0.0;
+
     // Showdown
     public final List<Projectile> projectiles = new ArrayList<>();
     public final List<Projectile.HitEffect> hitEffects = new ArrayList<>();
@@ -66,12 +72,44 @@ public class GameState {
         swapMessage = "";
         swapFeedbackTimer = 0.0;
         shakeTimer = 0.0;
+        dayBonusHp = 0.0;
+        dayBonusMaxHp = 0.0;
+        nightBonusHp = 0.0;
+        nightBonusMaxHp = 0.0;
         projectiles.clear();
         hitEffects.clear();
         showdownInitialized = false;
         showdownElapsed = 0.0;
         collapsedTiers = 0;
         winnerSideText = "";
+    }
+
+    public void initShowdownBonusHp(int dayLives, int nightLives) {
+        dayBonusMaxHp = Math.max(0, dayLives) * 0.20 * dayPlayer.maxHp;
+        dayBonusHp = dayBonusMaxHp;
+        nightBonusMaxHp = Math.max(0, nightLives) * 0.20 * nightPlayer.maxHp;
+        nightBonusHp = nightBonusMaxHp;
+    }
+
+    public void applyShowdownDamage(WorldSide targetSide, double damage) {
+        if (damage <= 0.0) {
+            return;
+        }
+        if (targetSide == WorldSide.DAY) {
+            double absorbed = Math.min(dayBonusHp, damage);
+            dayBonusHp -= absorbed;
+            double remaining = damage - absorbed;
+            if (remaining > 0.0) {
+                dayPlayer.hp = Math.max(0, (int) Math.round(dayPlayer.hp - remaining));
+            }
+        } else {
+            double absorbed = Math.min(nightBonusHp, damage);
+            nightBonusHp -= absorbed;
+            double remaining = damage - absorbed;
+            if (remaining > 0.0) {
+                nightPlayer.hp = Math.max(0, (int) Math.round(nightPlayer.hp - remaining));
+            }
+        }
     }
 
     public double getSwapProgress() {
