@@ -25,6 +25,7 @@ public class GameEngine {
     private int dayLives = 3;
     private int nightLives = 3;
     private final List<SkyHazard> skyHazards = new java.util.ArrayList<>();
+    private final List<SkyHazard> skyHazardPool = new java.util.ArrayList<>(); // Object Pool
     private double dayHazardTimer = 3.5;
     private double nightHazardTimer = 5.0;
 
@@ -108,6 +109,17 @@ public class GameEngine {
         dayLives = 3;
         nightLives = 3;
         skyHazards.clear();
+        if (skyHazardPool.isEmpty()) {
+            for (int i = 0; i < 10; i++) {
+                SkyHazard h = new SkyHazard(-100, -100, 0, WorldSide.DAY);
+                h.active = false;
+                skyHazardPool.add(h);
+            }
+        } else {
+            for (SkyHazard h : skyHazardPool) {
+                h.active = false;
+            }
+        }
         dayHazardTimer = 2.5 + random.nextDouble() * 3.5;
         nightHazardTimer = 3.0 + random.nextDouble() * 4.0;
     }
@@ -452,15 +464,6 @@ public class GameEngine {
         }
         initProceduralWorld();
 
-        lastDayPlatformType = PlatformType.NORMAL;
-        lastNightPlatformType = PlatformType.NORMAL;
-
-        dayLives = 3;
-        nightLives = 3;
-        skyHazards.clear();
-        dayHazardTimer = 2.5 + random.nextDouble() * 3.5;
-        nightHazardTimer = 3.0 + random.nextDouble() * 4.0;
-
         start();
 
         if (onUpdate != null) {
@@ -714,12 +717,13 @@ public class GameEngine {
             h.update(dt);
 
             if (h.x < -60 || h.x > 1060) {
+                h.active = false; // Havuza geri birak
                 it.remove();
                 continue;
             }
 
             if (checkHazardHit(dayPlayer, h)) {
-                h.active = false;
+                h.active = false; // Havuza geri birak
                 it.remove();
                 dayLives = Math.max(0, dayLives - 1);
                 if (gameState != null) {
@@ -734,7 +738,7 @@ public class GameEngine {
             }
 
             if (checkHazardHit(nightPlayer, h)) {
-                h.active = false;
+                h.active = false; // Havuza geri birak
                 it.remove();
                 nightLives = Math.max(0, nightLives - 1);
                 if (gameState != null) {
@@ -758,7 +762,23 @@ public class GameEngine {
         double vx = fromLeft ? speed : -speed;
         double startY = camY + 80.0 + random.nextDouble() * 340.0;
 
-        skyHazards.add(new SkyHazard(startX, startY, vx, side));
+        // Havuzdan pasif (bosta) bir nesne ara
+        SkyHazard reused = null;
+        for (SkyHazard h : skyHazardPool) {
+            if (!h.active) {
+                reused = h;
+                break;
+            }
+        }
+
+        if (reused == null) {
+            reused = new SkyHazard(startX, startY, vx, side);
+            skyHazardPool.add(reused);
+        } else {
+            reused.reset(startX, startY, vx, side);
+        }
+
+        skyHazards.add(reused);
     }
 
     private boolean checkHazardHit(Player p, SkyHazard h) {

@@ -44,6 +44,7 @@ public class WorldRenderer {
         Color daySky = new Color(125, 211, 252);
         Color nightSky = new Color(10, 15, 35);
 
+        //iki renk arasında doğrusal geçiş yapar.
         Color leftBg = swapped ? lerpColor(nightSky, daySky, smoothT) : lerpColor(daySky, nightSky, smoothT);
         Color rightBg = swapped ? lerpColor(daySky, nightSky, smoothT) : lerpColor(nightSky, daySky, smoothT);
 
@@ -89,9 +90,11 @@ public class WorldRenderer {
         g.setColor(new Color(30, 27, 75));
         g.fillRect(halfWidth, 600 - nightCamY, width - halfWidth, Math.max(0, height - (600 - nightCamY)));
 
+        //mevcut çizim sınırı alanını yedekler.
         Shape oldClip = g.getClip();
 
         // Sol panel
+        //Sol yarıya çizilen bir şeyn sağ yarıya taşmasını engeller.
         g.setClip(0, 0, halfWidth, height);
         g.translate(0, -dayCamY);
         drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.DAY, swapped, engine);
@@ -143,7 +146,7 @@ public class WorldRenderer {
 
     private void drawVisionMask(Graphics2D g, int clipX, int width, int height,
             float centerX, float centerY, Color maskColor) {
-        float radius = 115f;
+        float radius = 115f; //karakter etrafında görüşün açık kalacağı dairenin yarıçapı
         float[] dist = {0.0f, 0.55f, 1.0f};
         Color[] colors = {
             new Color(maskColor.getRed(), maskColor.getGreen(), maskColor.getBlue(), 0),

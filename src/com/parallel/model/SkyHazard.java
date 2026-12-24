@@ -12,8 +12,8 @@ public class SkyHazard {
     public double x;
     public double y;
     public double vx;
-    public int width = 58;   
-    public int height = 42;  
+    public int width = 58;
+    public int height = 42;
     public WorldSide side; // DAY = kuş, NIGHT = baykuş/yarasa
     public boolean active = true;
     public double wingPhase = 0.0;
@@ -30,6 +30,16 @@ public class SkyHazard {
         this.vx = vx;
         this.side = side;
         loadSpritesOnce();
+    }
+
+    // Object Pooling: Havuzdan tekrar kullanilirken yeni new yapmadan sifirlar
+    public void reset(double x, double y, double vx, WorldSide side) {
+        this.x = x;
+        this.y = y;
+        this.vx = vx;
+        this.side = side;
+        this.active = true;
+        this.wingPhase = 0.0;
     }
 
     private static void loadSpritesOnce() {

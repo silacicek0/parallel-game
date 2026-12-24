@@ -13,7 +13,7 @@ public class GameState {
     public double sunCrystalTimer = 0.0;
     public double moonOrbTimer = 0.0;
 
-    // Nadir zit simge efekt sureleri (Gunduz kararma / Gece flas)
+    // (Gunduz kararma / Gece flas)
     public double dayBlindTimer = 0.0;
     public double nightFlashTimer = 0.0;
 
@@ -40,7 +40,7 @@ public class GameState {
     // Showdown
     public final List<Projectile> projectiles = new ArrayList<>();
     public final List<Projectile.HitEffect> hitEffects = new ArrayList<>();
-    public boolean showdownInitialized = false;
+    public boolean showdownInitialized = false;  //arenanın sadece 1 kere olusturulmasını kontrol etmede kullanıyrz
     public double showdownElapsed = 0.0;
     public final double COLLAPSE_INTERVAL = 20.0; // her katın çökme süresi 20 sn
     public int collapsedTiers = 0;
@@ -84,6 +84,7 @@ public class GameState {
         winnerSideText = "";
     }
 
+    //kalan her can başına %20 ekstra can
     public void initShowdownBonusHp(int dayLives, int nightLives) {
         dayBonusMaxHp = Math.max(0, dayLives) * 0.20 * dayPlayer.maxHp;
         dayBonusHp = dayBonusMaxHp;
@@ -95,7 +96,7 @@ public class GameState {
         if (damage <= 0.0) {
             return;
         }
-        if (targetSide == WorldSide.DAY) {
+        if (targetSide == WorldSide.DAY) {  //önce ekstradan sonra asıl hpdan damage
             double absorbed = Math.min(dayBonusHp, damage);
             dayBonusHp -= absorbed;
             double remaining = damage - absorbed;
