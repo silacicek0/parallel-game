@@ -22,8 +22,8 @@ public class GameEngine {
     private PlatformType lastDayPlatformType = PlatformType.NORMAL;
     private PlatformType lastNightPlatformType = PlatformType.NORMAL;
 
-    private int dayLives = 3;
-    private int nightLives = 3;
+    private int dayLives = 5;
+    private int nightLives = 5;
     private final List<SkyHazard> skyHazards = new java.util.ArrayList<>();
     private final List<SkyHazard> skyHazardPool = new java.util.ArrayList<>(); // Object Pool
     private double dayHazardTimer = 3.5;
@@ -106,8 +106,8 @@ public class GameEngine {
         lastDayPlatformType = PlatformType.NORMAL;
         lastNightPlatformType = PlatformType.NORMAL;
 
-        dayLives = 3;
-        nightLives = 3;
+        dayLives = 5;
+        nightLives = 5;
         skyHazards.clear();
         if (skyHazardPool.isEmpty()) {
             for (int i = 0; i < 10; i++) {
@@ -463,6 +463,9 @@ public class GameEngine {
             gameState.remainingTime = remainingTime;
         }
         initProceduralWorld();
+
+        dayLives = 5;
+        nightLives = 5;
 
         start();
 

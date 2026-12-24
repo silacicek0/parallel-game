@@ -141,8 +141,8 @@ public class GamePanel extends JPanel {
             // guncel dunyayı cizer
             renderer.render(g2, getWidth(), getHeight(), dayPlayer, nightPlayer, platforms, orbs, engine, gameState);
             // guncel hud kismini cizer
-            int dayLives = (engine != null) ? engine.getDayLives() : 3;
-            int nightLives = (engine != null) ? engine.getNightLives() : 3;
+            int dayLives = (engine != null) ? engine.getDayLives() : 5;
+            int nightLives = (engine != null) ? engine.getNightLives() : 5;
             hudRenderer.render(g2, getWidth(), gameState, dayPlayer, nightPlayer, muted, dayLives, nightLives);
 
             if (isGameOver()) {
