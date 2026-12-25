@@ -96,7 +96,7 @@ public class GameState {
         if (damage <= 0.0) {
             return;
         }
-        if (targetSide == WorldSide.DAY) {  //önce ekstradan sonra asıl hpdan damage
+        if (targetSide == WorldSide.DAY) {  
             double absorbed = Math.min(dayBonusHp, damage);
             dayBonusHp -= absorbed;
             double remaining = damage - absorbed;
