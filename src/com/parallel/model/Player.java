@@ -33,7 +33,6 @@ public class Player {
     public double shootCooldown = 0.0;
     public double shootCooldownMax = 0.40;
 
-    //karakter resimlerini tutarlar
     private BufferedImage imgFront;
     private BufferedImage imgRight;
     private BufferedImage imgLeft;
@@ -47,7 +46,7 @@ public class Player {
         this.isGirl = isGirl;
         this.facing = (side == WorldSide.DAY) ? 1 : -1;
         reset(x, y);
-        loadSprites(); //secilen oyuncunun 3 farklı yönünü hazır ediyo
+        loadSprites();
     }
 
     public void setGender(boolean isGirl) {
@@ -144,8 +143,8 @@ public class Player {
     }
 
     public int getShotDamage() {
-        int base = (side == WorldSide.DAY) ? 12 : 10;
-        return base + (getLevel() - 1) * 3;
+        int base = (side == WorldSide.DAY) ? 6 : 5;
+        return base + (getLevel() - 1) * 2;
     }
 
     public void activateSpecial(double jumpSpeed) {
@@ -154,7 +153,6 @@ public class Player {
         }
 
         if (side == WorldSide.NIGHT) {
-            // Gece: Double Jump
             if (!isGrounded && !hasDoubleJumped) {
                 dy = jumpSpeed;
                 hasDoubleJumped = true;
@@ -163,7 +161,6 @@ public class Player {
                 specialCooldown = 0.3;
             }
         } else {
-            // Gunduz: Yana Kayma (Dash)
             specialActive = true;
             specialTimer = specialDuration;
             specialCooldown = specialCooldownMax;
@@ -174,7 +171,7 @@ public class Player {
 
     public void updateWeek3Timers(double dt) {
         if (isGrounded) {
-            hasDoubleJumped = false; //doublejump hakkı yenilenir
+            hasDoubleJumped = false;
         }
         if (specialActive) {
             specialTimer -= dt;
@@ -198,7 +195,6 @@ public class Player {
     public void draw(Graphics2D g) {
         int px = (int) x, py = (int) y, pw = (int) width, ph = (int) height;
 
-        //hareket yerine göre resmi degistrmk
         BufferedImage current = imgFront;
         if (dx > 0 && imgRight != null) {
             current = imgRight;
@@ -211,7 +207,6 @@ public class Player {
             return;
         }
 
-        // Yedek cizimler
         if (side == WorldSide.DAY) {
             g.setColor(new Color(245, 158, 11));
             g.fillRoundRect(px, py, pw, ph, 10, 10);

@@ -25,7 +25,7 @@ public class GameEngine {
     private int dayLives = 5;
     private int nightLives = 5;
     private final List<SkyHazard> skyHazards = new java.util.ArrayList<>();
-    private final List<SkyHazard> skyHazardPool = new java.util.ArrayList<>(); // Object Pool
+    private final List<SkyHazard> skyHazardPool = new java.util.ArrayList<>();
     private double dayHazardTimer = 3.5;
     private double nightHazardTimer = 5.0;
 
@@ -34,7 +34,6 @@ public class GameEngine {
     private double lastNightPlatX = 610.0;
     private double lastNightPlatW = 160.0;
 
-    // baslangic koordinatlari
     private double dayStartX;
     private double nightStartX;
     private double dayStartY;
@@ -45,7 +44,7 @@ public class GameEngine {
 
     private double moveSpeed = 260.0;
     private double gravity = 1150.0;
-    private double jumpSpeed = -590.0; // yukari yon negatif
+    private double jumpSpeed = -590.0;
 
     private double dayCameraY = 0.0;
     private double nightCameraY = 0.0;
@@ -57,7 +56,6 @@ public class GameEngine {
     private double wpPopupX = 0.0;
     private double wpPopupY = 0.0;
 
-    // Silah secimi (varsayilan NORMAL) ve bas-cek kontrolu
     private Projectile.ProjectileType dayWeapon = Projectile.ProjectileType.NORMAL;
     private Projectile.ProjectileType nightWeapon = Projectile.ProjectileType.NORMAL;
     private boolean prevDayDown = false;
@@ -238,6 +236,33 @@ public class GameEngine {
 
         moveHorizontal(p, dt);
         moveVertical(p, dt);
+
+        // CLIMB asamasinda asagi dusen oyuncuyu en yakin platforma geri isinla
+        WorldSide activeSide = getActiveSide(p);
+        double camY = (activeSide == WorldSide.DAY) ? dayCameraY : nightCameraY;
+        if (p.y > camY + 640.0) {
+            Platform safe = null;
+            double bestDist = Double.MAX_VALUE;
+            for (Platform plat : platforms) {
+                if (plat.side == activeSide && !plat.broken && plat.y >= camY + 40 && plat.y <= camY + 520) {
+                    double dist = Math.abs(plat.y - (camY + 300));
+                    if (dist < bestDist) {
+                        bestDist = dist;
+                        safe = plat;
+                    }
+                }
+            }
+            if (safe != null) {
+                p.x = safe.x + (safe.width - p.width) / 2.0;
+                p.y = safe.y - p.height;
+            } else {
+                p.x = (activeSide == WorldSide.DAY) ? 200.0 : 700.0;
+                p.y = camY + 200.0;
+            }
+            p.dx = 0;
+            p.dy = 0;
+            p.isGrounded = false;
+        }
     }
 
     private void updateCameraAndGeneration() {
@@ -267,7 +292,7 @@ public class GameEngine {
 
     private void generatePlatformsUpTo(double targetY) {
         while (highestPlatformY > targetY) {
-            double stepY = 110.0 + random.nextInt(25); // 110 - 135 px arasi
+            double stepY = 90.0 + random.nextInt(23); // 90 - 112 px arasi (rahat ziplanabilir)
             double nextY = highestPlatformY - stepY;
 
             spawnSidePlatform(nextY, WorldSide.DAY);
@@ -293,7 +318,7 @@ public class GameEngine {
         double platX = minX + random.nextDouble() * Math.max(1.0, maxX - minX);
 
         double newCenter = platX + platWidth / 2.0;
-        double minCenterDelta = 115.0;
+        double minCenterDelta = 85.0; // yatay mesafeyi makul tut
         if (Math.abs(newCenter - prevCenter) < minCenterDelta) {
             double candidateRight = prevCenter + minCenterDelta - platWidth / 2.0;
             double candidateLeft = prevCenter - minCenterDelta - platWidth / 2.0;
@@ -359,13 +384,13 @@ public class GameEngine {
             double orbRoll = random.nextDouble();
             OrbType type;
             if (orbRoll < 0.60) {
-                type = OrbType.WP_ORB;       // %60 yesil
+                type = OrbType.WP_ORB;
             } else if (orbRoll < 0.90) {
-                type = OrbType.SKILL_ORB;    // %30 gercek mor
+                type = OrbType.SKILL_ORB;
             } else if (side == WorldSide.DAY) {
-                type = OrbType.MOON_ORB;     // %10 hileli mor (kararma)
+                type = OrbType.MOON_ORB;
             } else {
-                type = OrbType.SUN_CRYSTAL;  // %10 hileli mor (flas)
+                type = OrbType.SUN_CRYSTAL;
             }
             orbs.add(new EnergyOrb(orbX, orbY, side, type));
         }
@@ -385,12 +410,12 @@ public class GameEngine {
                         if (p.side == WorldSide.DAY) {
                             gameState.moonOrbTimer = 5.0;
                             if (gameState.dayBlindTimer <= 0.0) {
-                                gameState.dayBlindTimer = 5.0; // Gunduz aldi -> Gunduze kararma
+                                gameState.dayBlindTimer = 5.0;
                             }
                         } else {
                             gameState.sunCrystalTimer = 5.0;
                             if (gameState.nightFlashTimer <= 0.0) {
-                                gameState.nightFlashTimer = 5.0; // Gece aldi -> Geceye flas
+                                gameState.nightFlashTimer = 5.0;
                             }
                         }
                     }
@@ -568,7 +593,6 @@ public class GameEngine {
         prevDayDown = input.dayDown;
         prevNightDown = input.nightDown;
 
-        // Ozel gucler Q ve 0 (Numpad0) ile, atis F ve Shift ile tetiklenir
         updateDuelPlayer(dayPlayer, dt,
                 input.dayLeft, input.dayRight, input.dayJump, input.daySpecial, input.dayAction1);
         updateDuelPlayer(nightPlayer, dt,
@@ -622,7 +646,7 @@ public class GameEngine {
         moveVertical(p, dt);
 
         if (p.y > 650) {
-            gameState.applyShowdownDamage(p.side, 25.0);
+            gameState.applyShowdownDamage(p.side, 10.0); // 25.0 idi, dusuruldu
             p.x = (p.side == WorldSide.DAY) ? 220 : 740;
             p.y = 200;
             p.dy = 0;
@@ -656,7 +680,7 @@ public class GameEngine {
             gameState.projectiles.add(new Projectile(startX, startY, vx, 0.0, shooter.side, usedType, baseDamage));
             gameState.projectiles.add(new Projectile(startX, startY, vx, 90.0, shooter.side, usedType, baseDamage));
         } else if (usedType == Projectile.ProjectileType.HEAVY) {
-            gameState.projectiles.add(new Projectile(startX, startY, vx, 0.0, shooter.side, usedType, baseDamage * 2));
+            gameState.projectiles.add(new Projectile(startX, startY, vx, 0.0, shooter.side, usedType, (int) Math.round(baseDamage * 1.6)));
         } else {
             double vy = (shooter.side == WorldSide.NIGHT) ? -30.0 : 0.0;
             gameState.projectiles.add(new Projectile(startX, startY, vx, vy, shooter.side, usedType, baseDamage));
@@ -720,13 +744,13 @@ public class GameEngine {
             h.update(dt);
 
             if (h.x < -60 || h.x > 1060) {
-                h.active = false; // Havuza geri birak
+                h.active = false;
                 it.remove();
                 continue;
             }
 
             if (checkHazardHit(dayPlayer, h)) {
-                h.active = false; // Havuza geri birak
+                h.active = false;
                 it.remove();
                 dayLives = Math.max(0, dayLives - 1);
                 if (gameState != null) {
@@ -741,7 +765,7 @@ public class GameEngine {
             }
 
             if (checkHazardHit(nightPlayer, h)) {
-                h.active = false; // Havuza geri birak
+                h.active = false;
                 it.remove();
                 nightLives = Math.max(0, nightLives - 1);
                 if (gameState != null) {
@@ -765,7 +789,6 @@ public class GameEngine {
         double vx = fromLeft ? speed : -speed;
         double startY = camY + 80.0 + random.nextDouble() * 340.0;
 
-        // Havuzdan pasif (bosta) bir nesne ara
         SkyHazard reused = null;
         for (SkyHazard h : skyHazardPool) {
             if (!h.active) {

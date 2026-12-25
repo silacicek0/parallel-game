@@ -14,7 +14,6 @@ public class GamePanel extends JPanel {
     private int width = 1000;
     private int height = 600;
 
-    // oyuncuların ve oyunun verilerini tutan nesneler
     private Player dayPlayer;
     private Player nightPlayer;
     private List<Platform> platforms;
@@ -24,51 +23,46 @@ public class GamePanel extends JPanel {
     private GameEngine engine;
     private List<EnergyOrb> orbs;
     private GameState gameState;
+    private Runnable onBackToMenu;
 
     private boolean muted = false;
 
-    // Kapanma ekranindaki ortalanmis RESTART butonu
-    private final int restartBtnW = 216;
-    private final int restartBtnH = 54;
-    private final Rectangle restartBtnBounds = new Rectangle(
-            (width - restartBtnW) / 2,
-            (height - 225) / 2 + 130,
-            restartBtnW,
-            restartBtnH
-    );
+    private final int btnW = 180;
+    private final int btnH = 50;
+    private final Rectangle restartBtnBounds = new Rectangle();
+    private final Rectangle menuBtnBounds = new Rectangle();
     private boolean hoverRestart = false;
+    private boolean hoverMenu = false;
 
     public GamePanel() {
-        this(true, true);
+        this(true, true, null);
     }
 
     public GamePanel(boolean dayIsGirl, boolean nightIsGirl) {
-        setPreferredSize(new Dimension(width, height));
-        setFocusable(true); // key listener icin sart!!
+        this(dayIsGirl, nightIsGirl, null);
+    }
 
-        // Karakter boyu 68px oldugu icin platformun ustune tam oturmasi adina 14px yukari cekildi
+    public GamePanel(boolean dayIsGirl, boolean nightIsGirl, Runnable onBackToMenu) {
+        this.onBackToMenu = onBackToMenu;
+        setPreferredSize(new Dimension(width, height));
+        setFocusable(true);
+
         double startY = 458.0;
 
-        // baslangic konumlari (StartPanel'den secilen cinsiyetlerle)
         dayPlayer = new Player(180, startY, WorldSide.DAY, dayIsGirl);
         nightPlayer = new Player(680, startY, WorldSide.NIGHT, nightIsGirl);
 
-        // platform ve kureleri olustur
         platforms = new ArrayList<>();
         orbs = new ArrayList<>();
         gameState = new GameState(dayPlayer, nightPlayer, orbs);
 
-        // hud ve dunya cizici nesneler
         hudRenderer = new HudRenderer();
         renderer = new WorldRenderer();
         input = new InputHandler();
         addKeyListener(input);
 
-        // oyun motoru tum model/girdi/durum nesneleriyle kuruldu.
-        // her update'den sonra repaint ekranı tekrar yeniler
         engine = new GameEngine(dayPlayer, nightPlayer, input, platforms, orbs, gameState, this::repaint);
 
-        // sound ve reset butonları için mouse adapter
         addMouseListener(new MouseAdapter() {
             @Override
             public void mousePressed(MouseEvent e) {
@@ -81,17 +75,21 @@ public class GamePanel extends JPanel {
                         engine.resetGame();
                         requestFocusInWindow();
                         repaint();
+                    } else if (menuBtnBounds.contains(p)) {
+                        goBackToMenu();
                     }
                     return;
                 }
 
                 if (hudRenderer.isSoundClicked(p)) {
                     muted = !muted;
-                    repaint(); // hud'u tekrar çizer
+                    repaint();
                 } else if (hudRenderer.isResetClicked(p)) {
                     engine.resetGame();
-                    requestFocusInWindow(); // focusu klavyeden panele verir
+                    requestFocusInWindow();
                     repaint();
+                } else if (hudRenderer.isMenuClicked(p)) {
+                    goBackToMenu();
                 }
             }
         });
@@ -99,18 +97,31 @@ public class GamePanel extends JPanel {
         addMouseMotionListener(new MouseMotionAdapter() {
             @Override
             public void mouseMoved(MouseEvent e) {
-                boolean inside = isGameOver() && restartBtnBounds.contains(e.getPoint());
-                if (inside != hoverRestart) {
-                    hoverRestart = inside;
-                    setCursor(inside ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                boolean overR = isGameOver() && restartBtnBounds.contains(e.getPoint());
+                boolean overM = isGameOver() && menuBtnBounds.contains(e.getPoint());
+                if (overR != hoverRestart || overM != hoverMenu) {
+                    hoverRestart = overR;
+                    hoverMenu = overM;
+                    setCursor((overR || overM) ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
                             : Cursor.getDefaultCursor());
-                    repaint(restartBtnBounds.x - 6, restartBtnBounds.y - 4,
-                            restartBtnBounds.width + 12, restartBtnBounds.height + 16);
+                    repaint();
                 }
             }
         });
 
-        engine.start(); // donguyu baslatir
+        engine.start();
+    }
+
+    private void goBackToMenu() {
+        hoverRestart = false;
+        hoverMenu = false;
+        setCursor(Cursor.getDefaultCursor());
+        if (engine != null) {
+            engine.stop();
+        }
+        if (onBackToMenu != null) {
+            onBackToMenu.run();
+        }
     }
 
     private boolean isGameOver() {
@@ -119,28 +130,24 @@ public class GamePanel extends JPanel {
                 && !gameState.winnerSideText.isEmpty();
     }
 
-    private void syncRestartBounds(int panelW, int panelH) {
+    private void syncOverlayButtons(int panelW, int panelH) {
         int cardH = 225;
         int cardY = (panelH - cardH) / 2;
-        restartBtnBounds.setBounds(
-                (panelW - restartBtnW) / 2,
-                cardY + 130,
-                restartBtnW,
-                restartBtnH
-        );
+        int gap = 16;
+        int totalW = btnW * 2 + gap;
+        int startX = (panelW - totalW) / 2;
+        restartBtnBounds.setBounds(startX, cardY + 132, btnW, btnH);
+        menuBtnBounds.setBounds(startX + btnW + gap, cardY + 132, btnW, btnH);
     }
 
-    // cizim metodu
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
         if (g instanceof Graphics2D) {
             Graphics2D g2 = (Graphics2D) g;
-            syncRestartBounds(getWidth(), getHeight());
+            syncOverlayButtons(getWidth(), getHeight());
 
-            // guncel dunyayı cizer
             renderer.render(g2, getWidth(), getHeight(), dayPlayer, nightPlayer, platforms, orbs, engine, gameState);
-            // guncel hud kismini cizer
             int dayLives = (engine != null) ? engine.getDayLives() : 5;
             int nightLives = (engine != null) ? engine.getNightLives() : 5;
             hudRenderer.render(g2, getWidth(), gameState, dayPlayer, nightPlayer, muted, dayLives, nightLives);
@@ -162,7 +169,7 @@ public class GamePanel extends JPanel {
         Color accentHover = isDay ? new Color(254, 240, 138) : new Color(186, 230, 253);
         Color accentDark = isDay ? new Color(217, 119, 6) : new Color(79, 70, 229);
 
-        int cardW = 420;
+        int cardW = 440;
         int cardH = 225;
         int cardX = (width - cardW) / 2;
         int cardY = (height - cardH) / 2;
@@ -193,31 +200,30 @@ public class GamePanel extends JPanel {
         g2.setColor(accent);
         g2.drawString(title, (width - tw) / 2, cardY + 86);
 
-        int btnX = restartBtnBounds.x;
-        int btnY = restartBtnBounds.y;
-        int btnW = restartBtnBounds.width;
-        int btnH = restartBtnBounds.height;
+        drawOverlayButton(g2, restartBtnBounds, "RESTART", hoverRestart, accent, accentHover, accentDark, new Color(15, 23, 42));
+        drawOverlayButton(g2, menuBtnBounds, "MAIN MENU", hoverMenu,
+                new Color(51, 65, 85), new Color(71, 85, 105), new Color(30, 41, 59), Color.WHITE);
+    }
 
+    private void drawOverlayButton(Graphics2D g2, Rectangle r, String text, boolean hover,
+            Color c1, Color c1Hover, Color c2, Color fg) {
         g2.setColor(new Color(0, 0, 0, 120));
-        g2.fillRoundRect(btnX, btnY + 5, btnW, btnH, 14, 14);
+        g2.fillRoundRect(r.x, r.y + 5, r.width, r.height, 14, 14);
 
-        GradientPaint btnGrad = new GradientPaint(
-                btnX, btnY,
-                hoverRestart ? accentHover : accent,
-                btnX, btnY + btnH,
-                hoverRestart ? accent : accentDark);
-        g2.setPaint(btnGrad);
-        g2.fillRoundRect(btnX, btnY, btnW, btnH, 14, 14);
+        GradientPaint gp = new GradientPaint(
+                r.x, r.y, hover ? c1Hover : c1,
+                r.x, r.y + r.height, hover ? c1 : c2);
+        g2.setPaint(gp);
+        g2.fillRoundRect(r.x, r.y, r.width, r.height, 14, 14);
 
-        g2.setColor(hoverRestart ? new Color(255, 255, 255) : new Color(241, 245, 249));
+        g2.setColor(hover ? Color.WHITE : new Color(226, 232, 240));
         g2.setStroke(new BasicStroke(2f));
-        g2.drawRoundRect(btnX, btnY, btnW, btnH, 14, 14);
+        g2.drawRoundRect(r.x, r.y, r.width, r.height, 14, 14);
         g2.setStroke(new BasicStroke(1f));
 
-        String btnText = "RESTART";
-        g2.setFont(new Font("SansSerif", Font.BOLD, 20));
-        g2.setColor(new Color(15, 23, 42));
-        int bw = g2.getFontMetrics().stringWidth(btnText);
-        g2.drawString(btnText, btnX + (btnW - bw) / 2, btnY + 34);
+        g2.setFont(new Font("SansSerif", Font.BOLD, 17));
+        g2.setColor(fg);
+        int bw = g2.getFontMetrics().stringWidth(text);
+        g2.drawString(text, r.x + (r.width - bw) / 2, r.y + 31);
     }
 }

@@ -13,19 +13,25 @@ public class Main {
             frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
             frame.setResizable(false);
 
-            StartPanel startPanel = new StartPanel((dayIsGirl, nightIsGirl) -> {
-                GamePanel gamePanel = new GamePanel(dayIsGirl, nightIsGirl);
-                frame.setContentPane(gamePanel); //yeni pencere açılmıyor, aynı pencerenin içi değişiyor
-                frame.revalidate(); //içerik değişti, yerleşimi yeniden hesapla der
+            final StartPanel[] startPanelHolder = new StartPanel[1];
+            startPanelHolder[0] = new StartPanel((dayIsGirl, nightIsGirl) -> {
+                GamePanel gamePanel = new GamePanel(dayIsGirl, nightIsGirl, () -> {
+                    frame.setContentPane(startPanelHolder[0]);
+                    frame.revalidate();
+                    frame.repaint();
+                    startPanelHolder[0].requestFocusInWindow();
+                });
+                frame.setContentPane(gamePanel);
+                frame.revalidate();
                 frame.repaint();
                 gamePanel.requestFocusInWindow();
             });
 
-            frame.setContentPane(startPanel);
+            frame.setContentPane(startPanelHolder[0]);
             frame.pack();
-            frame.setLocationRelativeTo(null); //ekranın ortasından baslatır
+            frame.setLocationRelativeTo(null);
             frame.setVisible(true);
-            startPanel.requestFocusInWindow();
+            startPanelHolder[0].requestFocusInWindow();
         });
     }
 }

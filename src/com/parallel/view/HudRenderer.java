@@ -7,8 +7,9 @@ import java.awt.*;
 
 public class HudRenderer {
 
-    private final Rectangle soundBounds = new Rectangle(410, 12, 82, 28);
-    private final Rectangle resetBounds = new Rectangle(502, 12, 82, 28);
+    private final Rectangle soundBounds = new Rectangle(380, 12, 74, 28);
+    private final Rectangle resetBounds = new Rectangle(462, 12, 74, 28);
+    private final Rectangle menuBounds = new Rectangle(544, 12, 74, 28);
 
     public boolean isSoundClicked(Point p) {
         return soundBounds.contains(p);
@@ -18,13 +19,17 @@ public class HudRenderer {
         return resetBounds.contains(p);
     }
 
+    public boolean isMenuClicked(Point p) {
+        return menuBounds.contains(p);
+    }
+
     public void render(Graphics2D g2, int width, GameState state,
             Player dayPlayer, Player nightPlayer, boolean muted, int dayLives, int nightLives) {
         g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
 
-        // Sound ve Reset butonlari (tam etiketli, her fazda mevcut)
         drawTopButton(g2, soundBounds, muted ? "MUTED" : "SOUND", new Color(30, 41, 59, 225));
         drawTopButton(g2, resetBounds, "RESET", new Color(30, 41, 59, 225));
+        drawTopButton(g2, menuBounds, "MENU", new Color(30, 41, 59, 225));
 
         if (state == null) {
             return;
@@ -35,7 +40,6 @@ public class HudRenderer {
             return;
         }
 
-        // Duello (SHOWDOWN) HUD'i: ana HP barlari kaldirildi; Extra HP bar + sembolik Ammo rozeti
         drawDuelSideHud(g2, 20, 12,
                 dayPlayer.wpOrbs,
                 state.dayBonusHp, state.dayBonusMaxHp,
@@ -60,17 +64,28 @@ public class HudRenderer {
         g2.drawString(timeText, bx + (74 - tw) / 2, by + 18);
 
         g2.setFont(new Font("SansSerif", Font.BOLD, 12));
-        g2.setColor(new Color(15, 23, 42, 210));
-        g2.fillRoundRect(20, 12, 250, 28, 8, 8);
-        g2.setColor(new Color(250, 204, 21));
-        g2.drawString(String.format("DAY  ♥ %d  |  %.0fm  |  AMMO %d",
-                dayLives, dayPlayer.heightMeters, dayPlayer.wpOrbs), 30, 30);
 
+        String daySkill = (dayPlayer.skillOrbs >= 3)
+                ? "SKILL READY"
+                : "SK " + dayPlayer.skillOrbs + "/3";
         g2.setColor(new Color(15, 23, 42, 210));
-        g2.fillRoundRect(width - 270, 12, 250, 28, 8, 8);
+        g2.fillRoundRect(16, 12, 344, 28, 8, 8);
+        g2.setColor(new Color(250, 204, 21));
+        g2.drawString(String.format("DAY  ♥ %d  |  %.0fm  |  AMMO %d  |",
+                dayLives, dayPlayer.heightMeters, dayPlayer.wpOrbs), 26, 30);
+        g2.setColor(dayPlayer.skillOrbs >= 3 ? new Color(74, 222, 128) : new Color(192, 132, 252));
+        g2.drawString(daySkill, 262, 30);
+
+        String nightSkill = (nightPlayer.skillOrbs >= 3)
+                ? "SKILL READY"
+                : "SK " + nightPlayer.skillOrbs + "/3";
+        g2.setColor(new Color(15, 23, 42, 210));
+        g2.fillRoundRect(width - 360, 12, 344, 28, 8, 8);
         g2.setColor(new Color(125, 211, 252));
-        g2.drawString(String.format("NIGHT  ♥ %d  |  %.0fm  |  AMMO %d",
-                nightLives, nightPlayer.heightMeters, nightPlayer.wpOrbs), width - 260, 30);
+        g2.drawString(String.format("NIGHT  ♥ %d  |  %.0fm  |  AMMO %d  |",
+                nightLives, nightPlayer.heightMeters, nightPlayer.wpOrbs), width - 350, 30);
+        g2.setColor(nightPlayer.skillOrbs >= 3 ? new Color(74, 222, 128) : new Color(192, 132, 252));
+        g2.drawString(nightSkill, width - 102, 30);
     }
 
     private void drawTopButton(Graphics2D g2, Rectangle r, String label, Color bg) {
@@ -90,7 +105,6 @@ public class HudRenderer {
             Color bonusColor, Color ammoColor) {
         int barW = 250;
 
-        // Ayri Extra HP progress bar (farkli renk)
         int bonusH = 14;
         g2.setColor(new Color(15, 23, 42, 220));
         g2.fillRoundRect(x, y, barW, bonusH, 6, 6);
@@ -106,7 +120,6 @@ public class HudRenderer {
         g2.setColor(Color.WHITE);
         g2.drawString("EXTRA HP: " + (int) Math.ceil(bonusHp), x + 8, y + 11);
 
-        // Sembolik WP/Ammo ikonu + sayi (yazi olmadan)
         int badgeY = y + bonusH + 5;
         int badgeW = 64;
         int badgeH = 20;

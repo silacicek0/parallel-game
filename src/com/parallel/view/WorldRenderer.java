@@ -44,7 +44,6 @@ public class WorldRenderer {
         Color daySky = new Color(125, 211, 252);
         Color nightSky = new Color(10, 15, 35);
 
-        //iki renk arasında doğrusal geçiş yapar.
         Color leftBg = swapped ? lerpColor(nightSky, daySky, smoothT) : lerpColor(daySky, nightSky, smoothT);
         Color rightBg = swapped ? lerpColor(daySky, nightSky, smoothT) : lerpColor(nightSky, daySky, smoothT);
 
@@ -90,11 +89,9 @@ public class WorldRenderer {
         g.setColor(new Color(30, 27, 75));
         g.fillRect(halfWidth, 600 - nightCamY, width - halfWidth, Math.max(0, height - (600 - nightCamY)));
 
-        //mevcut çizim sınırı alanını yedekler.
         Shape oldClip = g.getClip();
 
         // Sol panel
-        //Sol yarıya çizilen bir şeyn sağ yarıya taşmasını engeller.
         g.setClip(0, 0, halfWidth, height);
         g.translate(0, -dayCamY);
         drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.DAY, swapped, engine);
@@ -106,7 +103,6 @@ public class WorldRenderer {
         drawWorldEntities(g, platforms, orbs, dayPlayer, nightPlayer, WorldSide.NIGHT, swapped, engine);
         g.translate(0, nightCamY);
 
-        // Swap durumuna göre maskeyi oyuncunun O AN bulunduğu panele çiz
         if (state != null && state.dayBlindTimer > 0.0 && dayPlayer != null) {
             int maskClipX = swapped ? halfWidth : 0;
             int maskCamY = swapped ? nightCamY : dayCamY;
@@ -146,7 +142,7 @@ public class WorldRenderer {
 
     private void drawVisionMask(Graphics2D g, int clipX, int width, int height,
             float centerX, float centerY, Color maskColor) {
-        float radius = 115f; //karakter etrafında görüşün açık kalacağı dairenin yarıçapı
+        float radius = 115f;
         float[] dist = {0.0f, 0.55f, 1.0f};
         Color[] colors = {
             new Color(maskColor.getRed(), maskColor.getGreen(), maskColor.getBlue(), 0),
@@ -219,7 +215,7 @@ public class WorldRenderer {
 
                 g.setFont(new Font("SansSerif", Font.BOLD, 14));
                 g.setColor(engine.getLastWpGain() > 0 ? new Color(22, 163, 74) : new Color(192, 132, 252));
-                String text = (engine.getLastWpGain() > 0) ? "+1 WP" : "+1 SKILL";
+                String text = (engine.getLastWpGain() > 0) ? "+1 AMMO" : "+1 SKILL";
                 g.drawString(text, px - 14, py - 12);
 
                 g.setComposite(oldComp);
@@ -286,10 +282,10 @@ public class WorldRenderer {
         if (engine != null) {
             g.setFont(new Font("SansSerif", Font.BOLD, 12));
             g.setColor(new Color(254, 240, 138));
-            g.drawString("WEAPON [S]: " + engine.getDayWeaponName() + " | WP: " + dayPlayer.wpOrbs, 28, topY + 38);
+            g.drawString("WEAPON [S]: " + engine.getDayWeaponName() + " | AMMO: " + dayPlayer.wpOrbs, 28, topY + 38);
 
             g.setColor(new Color(186, 230, 253));
-            String nightWText = "WEAPON [↓]: " + engine.getNightWeaponName() + " | WP: " + nightPlayer.wpOrbs;
+            String nightWText = "WEAPON [↓]: " + engine.getNightWeaponName() + " | AMMO: " + nightPlayer.wpOrbs;
             int nw = g.getFontMetrics().stringWidth(nightWText);
             g.drawString(nightWText, width - 28 - nw, topY + 38);
         }
@@ -327,10 +323,8 @@ public class WorldRenderer {
         int boxX = (width - boxW) / 2;
         int boxY = 66;
 
-        // Yanıp sönme (pulse) efekti için zaman bazlı değer
         boolean pulse = ((System.currentTimeMillis() / 220) % 2) == 0;
 
-        // Arka plan kutusu
         g.setColor(new Color(127, 29, 29, 235));
         g.fillRoundRect(boxX, boxY, boxW, boxH, 16, 16);
         g.setColor(pulse ? new Color(250, 204, 21) : new Color(248, 113, 113));
@@ -338,14 +332,12 @@ public class WorldRenderer {
         g.drawRoundRect(boxX, boxY, boxW, boxH, 16, 16);
         g.setStroke(new BasicStroke(1f));
 
-        // Başlık
         g.setFont(new Font("SansSerif", Font.BOLD, 16));
         g.setColor(Color.WHITE);
         String title = "PRESS TO SWAP WORLDS!";
         int titleW = g.getFontMetrics().stringWidth(title);
         g.drawString(title, boxX + (boxW - titleW) / 2, boxY + 24);
 
-        // Süre barı
         int barX = boxX + 24;
         int barY = boxY + 34;
         int barW = boxW - 48;
@@ -357,11 +349,9 @@ public class WorldRenderer {
         g.setColor(new Color(250, 204, 21));
         g.fillRoundRect(barX, barY, (int) (barW * ratio), barH, 5, 5);
 
-        // DAY [E] büyük tuş kutusu
         drawKeyPrompt(g, barX, boxY + 54, 195, 44, "E", "DAY", state.daySwapReady,
                 new Color(251, 191, 36), pulse);
 
-        // NIGHT [ENTER] büyük tuş kutusu
         drawKeyPrompt(g, barX + barW - 195, boxY + 54, 195, 44, "ENTER", "NIGHT", state.nightSwapReady,
                 new Color(125, 211, 252), pulse);
     }
@@ -372,11 +362,9 @@ public class WorldRenderer {
         Color bg = ready ? new Color(22, 163, 74) : (pulse ? accentColor : new Color(31, 41, 55));
         Color fg = ready ? Color.WHITE : (pulse ? Color.BLACK : Color.WHITE);
 
-        // Tuş gölgesi (klavye tuşu hissi için)
         g.setColor(new Color(0, 0, 0, 120));
         g.fillRoundRect(x, y + 4, w, h, 10, 10);
 
-        // Tuş gövdesi
         g.setColor(bg);
         g.fillRoundRect(x, y, w, h, 10, 10);
         g.setColor(Color.WHITE);
@@ -384,7 +372,6 @@ public class WorldRenderer {
         g.drawRoundRect(x, y, w, h, 10, 10);
         g.setStroke(new BasicStroke(1f));
 
-        // Tuş üzerindeki yazı
         g.setColor(fg);
         g.setFont(new Font("SansSerif", Font.BOLD, 16));
         String mainText = ready ? ("[" + keyText + "] READY ✓") : ("PRESS [" + keyText + "]");
